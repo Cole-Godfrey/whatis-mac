@@ -53,7 +53,7 @@ final class App: NSObject, NSApplicationDelegate {
   private func explain(_ text: String) {
     Task {
       let reply = await Engine.shared.ask(text)
-      popup.show(SelectionView(text: text, reply: reply), at: .pointer, typing: false)
+      popup.show(SelectionView(text: text, reply: reply), at: .pointer)
     }
   }
 
@@ -68,6 +68,6 @@ final class App: NSObject, NSApplicationDelegate {
   }
 
   private func field(at place: Popup.Place) {
-    popup.show(FieldView(), at: place, typing: true)
+    popup.show(FieldView(), at: place)
   }
 }
