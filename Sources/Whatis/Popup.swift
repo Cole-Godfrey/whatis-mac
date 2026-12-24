@@ -52,8 +52,8 @@ final class Popup: NSObject, NSPopoverDelegate {
       anchor.setFrameOrigin(.init(x: at.x - 1, y: at.y - 1))
       anchor.orderFrontRegardless()
       guard let view = anchor.contentView else { return }
-      let above = (NSScreen.screens.first { $0.frame.contains(at) }?.visibleFrame.maxY ?? .infinity) - at.y
-      popover.show(relativeTo: view.bounds, of: view, preferredEdge: above > popover.contentSize.height + 20 ? .maxY : .minY)
+      let below = at.y - (NSScreen.screens.first { $0.frame.contains(at) }?.visibleFrame.minY ?? 0)
+      popover.show(relativeTo: view.bounds, of: view, preferredEdge: below > popover.contentSize.height + 20 ? .minY : .maxY)
     }
     controller.view.window?.makeKey()
     monitors = [
