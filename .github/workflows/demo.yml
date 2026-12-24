@@ -1,4 +1,4 @@
-# uses the real app on a clean mac and keeps the pictures, to see that everything works together
+# uses the real app on clean macs, to see that everything works together, and records the movie for the readme
 name: demo
 
 on:
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  demo:
+  try:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -18,9 +18,26 @@ jobs:
       - uses: actions/checkout@v7
       - run: ./build.sh && cp -R Whatis.app /Applications/
       - run: swiftc -o try support/try/*.swift && ./try pictures
-      - run: swiftc -o movie support/movie/main.swift support/try/hands.swift && ./movie pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: pictures-${{ matrix.os }}
           path: pictures
+
+  movie:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./build.sh && cp -R Whatis.app /Applications/
+      - run: sudo systemsetup -settimezone America/New_York
+      - run: clang -fobjc-arc -framework Foundation -framework CoreGraphics -o display support/movie/display.m
+      - run: swiftc -o movie support/movie/main.swift support/try/hands.swift
+      - run: |
+          ./display &
+          sleep 4
+          ./movie movie-files
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: movie
+          path: movie-files
