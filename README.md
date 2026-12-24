@@ -29,7 +29,7 @@ cd whatis-mac
 
 - select some text and press ⇧⌘E, or right click it and pick services > what is this. another key is possible in system settings > keyboard > keyboard shortcuts > services.
 - ⌃⌥W opens a field to type or paste into, and so does a click on the icon in the menu bar.
-- if you select several lines, like a piece of a log, each one gets a note.
+- if you select several lines, like a piece of a log, you get a note under each one that has a value in it.
 - a click on a row copies it, and esc closes the window.
 - `open 'whatis:0x5f3759df'` does the same from a script.
 

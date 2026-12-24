@@ -42,7 +42,10 @@ for (n, (first, all)) in [("1767225600", "1767225600"), ("0x8badf00d", "0x8badf0
   click(.init(x: rect.midX, y: rect.midY), times: 2)
   print("selected:", attribute(area, "AXSelectedText") as? String ?? "-")
   press(14, [.maskCommand, .maskShift]) // e
-  wait(1.5)
+  let pressed = Date()
+  for _ in 1...80 where shown().isEmpty { wait(0.1) }
+  print("seconds until it's there:", Date().timeIntervalSince(pressed))
+  wait(0.7)
   picture("3-\(n)")
   print("shows:", shown())
   if n == 0, let row = place(of: "thu 2026-01-01") {
