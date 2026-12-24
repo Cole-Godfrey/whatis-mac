@@ -2,6 +2,8 @@
 
 select a value in any app, press ⇧⌘E, and see what it means.
 
+![values in a log get selected one after the other, and a small window next to each says what it means: a unix time, a cron schedule, exit code 137, 0x8badf00d and -1009](.github/demo.gif)
+
 it knows unix times, cron schedules, exit codes, crash codes, error codes of macos, linux and windows, magic numbers, file modes, colors, uuids, tokens, ip ranges, regexes, shell commands with their flags, and [a lot more](https://github.com/Cole-Godfrey/whatis.nvim).
 
 everything happens on your mac. the app needs no permissions, and macos doesn't let it use the network, because it never asked for that right.
@@ -13,9 +15,9 @@ curl -L https://github.com/Cole-Godfrey/whatis-mac/releases/latest/download/What
 open /Applications/Whatis.app
 ```
 
-it runs on macos 13 and later, on apple and intel macs.
+it's for macos 13 and later, on apple and intel macs. i tested it on macos 15, 26 and 27.
 
-the app isn't signed with an apple developer account, which costs $99 a year. so macos blocks it if you download it with a browser, but not with the lines above. you can also build it yourself in a minute, with xcode or only its command line tools:
+the app isn't signed with an apple developer account, which costs $99 a year. so macos blocks it if you download it with a browser, but not with the lines above. github builds the download from the code in this repo, and `gh attestation verify Whatis.tar.gz -R Cole-Godfrey/whatis-mac` checks that. you can also build it yourself in a minute, with xcode or only its command line tools:
 
 ```sh
 git clone https://github.com/Cole-Godfrey/whatis-mac
@@ -25,10 +27,10 @@ cd whatis-mac
 
 ## use
 
-- select some text and press ⇧⌘E, or right click it and pick services > what is this. you can change the key in system settings > keyboard > keyboard shortcuts > services.
+- select some text and press ⇧⌘E, or right click it and pick services > what is this. another key is possible in system settings > keyboard > keyboard shortcuts > services.
 - ⌃⌥W opens a field to type or paste into, and so does a click on the icon in the menu bar.
 - if you select several lines, like a piece of a log, each one gets a note.
-- a click on a row copies it.
+- a click on a row copies it, and esc closes the window.
 - `open 'whatis:0x5f3759df'` does the same from a script.
 
 ## where the answers come from

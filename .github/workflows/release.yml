@@ -27,3 +27,15 @@ jobs:
         with:
           subject-path: Whatis.tar.gz
       - run: gh release upload "$GITHUB_REF_NAME" Whatis.tar.gz && gh release edit "$GITHUB_REF_NAME" --draft=false
+
+  # does the install line of the readme work?
+  install:
+    needs: release
+    runs-on: macos-26
+    steps:
+      - run: |
+          curl -L https://github.com/Cole-Godfrey/whatis-mac/releases/latest/download/Whatis.tar.gz | tar xz -C /Applications
+          open /Applications/Whatis.app
+          sleep 5
+          pgrep -x Whatis
+          plutil -extract CFBundleShortVersionString raw /Applications/Whatis.app/Contents/Info.plist
