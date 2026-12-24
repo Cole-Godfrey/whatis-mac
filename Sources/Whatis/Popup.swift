@@ -57,7 +57,11 @@ final class Popup: NSObject, NSPopoverDelegate {
     }
     controller.view.window?.makeKey()
     monitors = [
-      NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in self?.close() },
+      NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
+        // this also hears about clicks in the popover while another app has the keyboard
+        guard controller.view.window?.frame.contains(NSEvent.mouseLocation) != true else { return }
+        self?.close()
+      },
       NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
         guard event.keyCode == kVK_Escape, !Shortcut.shared.isRecording else { return event }
         self?.close()
