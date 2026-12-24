@@ -19,7 +19,7 @@ func run(_ path: String, _ arguments: String...) -> String {
   return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
-func wait(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
+func wait(_ seconds: Double) { RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds)) }
 
 func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
   var value: AnyObject?
@@ -97,6 +97,11 @@ print("opening the app:", run("/usr/bin/open", "/Applications/Whatis.app"))
 wait(4)
 picture("1-first-start")
 print("first start shows:", shown())
+if app("io.github.cole-godfrey.whatis") == nil {
+  wait(5)
+  print(run("/bin/sh", "-c", "for f in ~/Library/Logs/DiagnosticReports/Whatis*; do echo $f; tail -n +2 $f | plutil -extract exception xml1 -o - - | grep string; tail -n +2 $f | plutil -extract asi xml1 -o - - | grep string; tail -n +2 $f | grep -o '\"symbol\":\"[^\"]*\"' | head -30; done"))
+  exit(1)
+}
 press(53) // esc
 wait(1)
 print("after esc:", shown())
@@ -114,6 +119,8 @@ let file = "/tmp/worker.txt"
 try log.write(toFile: file, atomically: true, encoding: .utf8)
 print("textedit:", run("/usr/bin/open", "-a", "TextEdit", file))
 wait(4)
+NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.TextEdit").first?.activate()
+wait(1)
 picture("2-textedit")
 guard let editor = app("com.apple.TextEdit"), let window = (attribute(editor, "AXWindows") as? [AXUIElement])?.first, let area = area(window) else {
   print("no window of textedit"); exit(1)

@@ -14,7 +14,7 @@ final class Popup: NSObject, NSPopoverDelegate {
   private let anchor = NSPanel(contentRect: .init(x: 0, y: 0, width: 2, height: 2), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
   private var clicks: Any?
   private var escape: Hotkey?
-  private var before: NSRunningApplication?
+  private var before = NSWorkspace.shared.frontmostApplication
 
   var isOpen: Bool { popover.isShown }
 
@@ -27,6 +27,13 @@ final class Popup: NSObject, NSPopoverDelegate {
     anchor.ignoresMouseEvents = true
     anchor.level = .popUpMenu
     anchor.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+    // a service brings this app to the front, so this remembers where you were
+    NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+      let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+      MainActor.assumeIsolated {
+        if let app, app != .current { self?.before = app }
+      }
+    }
   }
 
   func show(_ content: some View, at place: Place, typing: Bool) {
@@ -34,10 +41,7 @@ final class Popup: NSObject, NSPopoverDelegate {
     popover.close()
     popover.animates = true
     popover.contentViewController = Controller(content.environment(\.closePopup, { [weak self] in self?.close() }))
-    if typing {
-      before = NSWorkspace.shared.frontmostApplication
-      NSApp.activate(ignoringOtherApps: true)
-    }
+    if typing { NSApp.activate(ignoringOtherApps: true) }
     switch place {
     case .view(let view):
       popover.show(relativeTo: view.bounds, of: view, preferredEdge: .minY)
@@ -46,9 +50,10 @@ final class Popup: NSObject, NSPopoverDelegate {
       anchor.setFrameOrigin(.init(x: at.x - 1, y: at.y - 1))
       anchor.orderFrontRegardless()
       guard let view = anchor.contentView else { return }
-      popover.show(relativeTo: view.bounds, of: view, preferredEdge: .maxY)
+      let above = (NSScreen.screens.first { $0.frame.contains(at) }?.visibleFrame.maxY ?? .infinity) - at.y
+      popover.show(relativeTo: view.bounds, of: view, preferredEdge: above > popover.contentSize.height + 20 ? .maxY : .minY)
     }
-    if typing { popover.contentViewController?.view.window?.makeKey() }
+    popover.contentViewController?.view.window?.makeKey()
     clicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
       self?.close()
     }
@@ -65,8 +70,9 @@ final class Popup: NSObject, NSPopoverDelegate {
     clicks = nil
     escape = nil
     anchor.orderOut(nil)
-    if NSApp.isActive { before?.activate() }
-    before = nil
+    guard NSApp.isActive, let before else { return }
+    if #available(macOS 14, *) { NSApp.yieldActivation(to: before) }
+    before.activate()
   }
 
   /// Takes the first click right away, so a row can be copied while another app is in front.

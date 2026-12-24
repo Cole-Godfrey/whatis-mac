@@ -8,9 +8,10 @@ final class App: NSObject, NSApplicationDelegate {
   private let popup = Popup()
 
   static func main() {
+    let app = NSApplication.shared
     let delegate = App()
-    NSApplication.shared.delegate = delegate
-    withExtendedLifetime(delegate) { NSApplication.shared.run() }
+    app.delegate = delegate
+    withExtendedLifetime(delegate) { app.run() }
   }
 
   func applicationDidFinishLaunching(_: Notification) {
@@ -24,7 +25,11 @@ final class App: NSObject, NSApplicationDelegate {
     Task { _ = await Engine.shared.ask("0") } // loads the answers, so the first real one is quick
     if !UserDefaults.standard.bool(forKey: "opened") {
       UserDefaults.standard.set(true, forKey: "opened")
-      field(at: button)
+      Task {
+        // the icon isn't in the menu bar yet
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        field(at: button)
+      }
     }
   }
 
@@ -56,8 +61,10 @@ final class App: NSObject, NSApplicationDelegate {
     popup.isOpen ? popup.close() : field(at: button)
   }
 
+  /// macos leaves the icon out if the menu bar is full, and then there's nothing to point at.
   private var button: Popup.Place {
-    item.button.map { .view($0) } ?? .pointer
+    guard let button = item.button, button.window?.occlusionState.contains(.visible) == true else { return .pointer }
+    return .view(button)
   }
 
   private func field(at place: Popup.Place) {
