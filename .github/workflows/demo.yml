@@ -17,7 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: ./build.sh && cp -R Whatis.app /Applications/
-      - run: swiftc -o demo support/demo.swift && ./demo pictures
+      - run: swiftc -o try support/try/*.swift && ./try pictures
+      - run: swiftc -o movie support/movie/main.swift support/try/hands.swift && ./movie pictures
       - uses: actions/upload-artifact@v7
         if: always()
         with:

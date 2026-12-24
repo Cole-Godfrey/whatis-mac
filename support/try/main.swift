@@ -1,111 +1,13 @@
 // uses the real app like a person would: selects text in textedit, presses the keys and takes pictures.
-// it moves the pointer and types, so only run it on a mac nobody sits at: swift support/demo.swift folder
+// it moves the pointer and types, so only run it on a mac nobody sits at
 import AppKit
 
 setbuf(stdout, nil)
 let folder = URL(fileURLWithPath: CommandLine.arguments[1])
 try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
 
-@discardableResult
-func run(_ path: String, _ arguments: String...) -> String {
-  let process = Process(), pipe = Pipe()
-  process.executableURL = URL(fileURLWithPath: path)
-  process.arguments = arguments
-  process.standardOutput = pipe
-  process.standardError = pipe
-  try! process.run()
-  let data = pipe.fileHandleForReading.readDataToEndOfFile()
-  process.waitUntilExit()
-  return String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-}
-
-func wait(_ seconds: Double) { RunLoop.current.run(until: Date(timeIntervalSinceNow: seconds)) }
-
-func attribute(_ element: AXUIElement, _ name: String) -> AnyObject? {
-  var value: AnyObject?
-  AXUIElementCopyAttributeValue(element, name as CFString, &value)
-  return value
-}
-
-func children(_ element: AXUIElement) -> [AXUIElement] { attribute(element, "AXChildren") as? [AXUIElement] ?? [] }
-
-func app(_ id: String) -> AXUIElement? {
-  NSRunningApplication.runningApplications(withBundleIdentifier: id).first.map { AXUIElementCreateApplication($0.processIdentifier) }
-}
-
-/// every text in a window of the app, to check what it shows
-func texts(_ element: AXUIElement) -> [String] {
-  let own = ["AXTitle", "AXValue", "AXDescription"].compactMap { attribute(element, $0) as? String }.filter { !$0.isEmpty }
-  return own + children(element).flatMap(texts)
-}
-
-/// where the first thing with this text is
-func place(of piece: String) -> CGRect? {
-  func find(_ element: AXUIElement) -> CGRect? {
-    if ["AXTitle", "AXValue", "AXDescription"].contains(where: { (attribute(element, $0) as? String)?.contains(piece) == true }), let at = attribute(element, "AXPosition"), let size = attribute(element, "AXSize") {
-      var rect = CGRect.zero
-      AXValueGetValue(at as! AXValue, .cgPoint, &rect.origin)
-      AXValueGetValue(size as! AXValue, .cgSize, &rect.size)
-      return rect
-    }
-    for child in children(element) { if let found = find(child) { return found } }
-    return nil
-  }
-  guard let app = app("io.github.cole-godfrey.whatis") else { return nil }
-  for window in attribute(app, "AXWindows") as? [AXUIElement] ?? [] { if let found = find(window) { return found } }
-  return nil
-}
-
-func shown() -> [String] {
-  guard let app = app("io.github.cole-godfrey.whatis") else { return ["not running"] }
-  return (attribute(app, "AXWindows") as? [AXUIElement] ?? []).flatMap(texts)
-}
-
-func move(_ to: CGPoint) {
-  CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: to, mouseButton: .left)?.post(tap: .cghidEventTap)
-  wait(0.15)
-}
-
-func click(_ at: CGPoint, times: Int = 1) {
-  move(at)
-  for n in 1...times {
-    for type in [CGEventType.leftMouseDown, .leftMouseUp] {
-      let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: at, mouseButton: .left)
-      event?.setIntegerValueField(.mouseEventClickState, value: Int64(n))
-      event?.post(tap: .cghidEventTap)
-      wait(0.04)
-    }
-  }
-  wait(0.3)
-}
-
-func press(_ key: CGKeyCode, _ flags: CGEventFlags = []) {
-  for down in [true, false] {
-    let event = CGEvent(keyboardEventSource: nil, virtualKey: key, keyDown: down)
-    event?.flags = flags
-    event?.post(tap: .cghidEventTap)
-    wait(0.05)
-  }
-}
-
 func picture(_ name: String) {
   run("/usr/sbin/screencapture", "-x", "-C", folder.appendingPathComponent(name + ".png").path)
-}
-
-/// where a piece of text is on the screen, from the text area of textedit
-func place(of piece: String, in area: AXUIElement) -> CGRect {
-  let text = attribute(area, "AXValue") as? String ?? ""
-  let found = (text as NSString).range(of: piece)
-  var range = CFRange(location: found.location, length: found.length), rect = CGRect.zero, value: AnyObject?
-  AXUIElementCopyParameterizedAttributeValue(area, "AXBoundsForRange" as CFString, AXValueCreate(.cfRange, &range)!, &value)
-  if let value { AXValueGetValue(value as! AXValue, .cgRect, &rect) }
-  return rect
-}
-
-func area(_ element: AXUIElement) -> AXUIElement? {
-  if attribute(element, "AXRole") as? String == "AXTextArea" { return element }
-  for child in children(element) { if let found = area(child) { return found } }
-  return nil
 }
 
 print("trusted:", AXIsProcessTrusted(), "screen:", NSScreen.main?.frame ?? .zero, "scale:", NSScreen.main?.backingScaleFactor ?? 0, "macos:", ProcessInfo.processInfo.operatingSystemVersionString)
@@ -132,19 +34,8 @@ app was stopped with 0x8badf00d
 request failed: NSURLErrorDomain Code=-1009
 chmod 0640 /etc/app/secrets.env
 """
-let file = "/tmp/worker.txt"
-try log.write(toFile: file, atomically: true, encoding: .utf8)
-print("textedit:", run("/usr/bin/open", "-a", "TextEdit", file))
-wait(4)
-NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.TextEdit").first?.activate()
-wait(1)
+let area = edit(log, named: "worker.txt")
 picture("2-textedit")
-var found: AXUIElement?
-for _ in 1...30 where found == nil {
-  found = (app("com.apple.TextEdit").flatMap { attribute($0, "AXWindows") as? [AXUIElement] } ?? []).compactMap { area($0) }.first
-  if found == nil { wait(1) }
-}
-guard let area = found else { print("no window of textedit"); exit(1) }
 for (n, (first, all)) in [("1767225600", "1767225600"), ("0x8badf00d", "0x8badf00d"), ("137", "137")].enumerated() {
   let rect = place(of: first, in: area)
   print(all, "is at", rect)
