@@ -86,12 +86,12 @@ func press(_ key: CGKeyCode, _ flags: CGEventFlags = []) {
 /// moves like a hand does, slow at the start and at the end
 func glide(_ to: CGPoint, _ seconds: Double = 0.6, dragging: Bool = false) {
   let from = CGEvent(source: nil)?.location ?? .zero
-  let steps = Int(seconds * 60)
+  let steps = Int(seconds * 30)
   for step in 1...steps {
     let part = Double(step) / Double(steps), eased = part * part * (3 - 2 * part)
     let at = CGPoint(x: from.x + (to.x - from.x) * eased, y: from.y + (to.y - from.y) * eased)
     CGEvent(mouseEventSource: nil, mouseType: dragging ? .leftMouseDragged : .mouseMoved, mouseCursorPosition: at, mouseButton: .left)?.post(tap: .cghidEventTap)
-    wait(1.0 / 60)
+    wait(1.0 / 30)
   }
 }
 

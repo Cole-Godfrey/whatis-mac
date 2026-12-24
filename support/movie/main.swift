@@ -42,10 +42,11 @@ move(.init(x: 460, y: 360))
 let part = "40,50,640,400"
 let recorder = Process()
 recorder.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
-recorder.arguments = ["-v", "-V", "26", "-R", part, out + "/movie.mov"]
+recorder.arguments = ["-v", "-R", part, out + "/movie.mov"]
 try recorder.run()
 wait(3)
-for value in ["1767225600", "137", "*/15 9-17 * * 1-5", "0x8badf00d", "-1009"] {
+let started = Date()
+for value in ["1767225600", "*/15 9-17 * * 1-5", "exit code 137", "0x8badf00d", "-1009"] {
   let rect = place(of: value, in: area)
   let start = CGPoint(x: rect.minX + 1, y: rect.midY), end = CGPoint(x: rect.maxX - 1, y: rect.midY)
   glide(start)
@@ -53,13 +54,16 @@ for value in ["1767225600", "137", "*/15 9-17 * * 1-5", "0x8badf00d", "-1009"] {
   glide(end, 0.5, dragging: true)
   button(.leftMouseUp, end)
   wait(0.25)
-  print(value, "selected:", attribute(area, "AXSelectedText") as? String ?? "-")
+  print(Date().timeIntervalSince(started), value, "selected:", attribute(area, "AXSelectedText") as? String ?? "-")
   press(14, [.maskCommand, .maskShift])
   wait(0.8)
   run("/usr/sbin/screencapture", "-x", "-C", "-R", part, out + "/" + value.filter(\.isNumber) + ".png")
-  wait(1.4)
+  wait(1.6)
   press(53)
   wait(0.3)
 }
+glide(.init(x: 460, y: 360))
+wait(0.5)
+recorder.interrupt()
 recorder.waitUntilExit()
 print(run("/bin/ls", "-la", out))
