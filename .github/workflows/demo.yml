@@ -1,0 +1,25 @@
+# uses the real app on a clean mac and keeps the pictures, to see that everything works together
+name: demo
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26, xcode-27]
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./build.sh && cp -R Whatis.app /Applications/
+      - run: swiftc -o demo support/demo.swift && ./demo pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures-${{ matrix.os }}
+          path: pictures
