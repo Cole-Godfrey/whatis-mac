@@ -1,0 +1,23 @@
+-- the edges of number types
+return {
+  ['32767'] = 'the largest signed 16-bit integer',
+  ['-32768'] = 'the smallest signed 16-bit integer',
+  ['65504'] = 'the largest 16-bit float',
+  ['65535'] = 'the largest unsigned 16-bit integer, or -1 as a signed one',
+  ['65536'] = '2^16, one more than an unsigned 16-bit integer can hold',
+  ['16777215'] = 'the largest 24-bit integer',
+  ['16777217'] = "the first whole number a 32-bit float can't hold",
+  ['2147483647'] = 'the largest signed 32-bit integer. as unix time it runs out on 2038-01-19',
+  ['2147483648'] = '2^31, one more than a signed 32-bit integer can hold',
+  ['-2147483648'] = 'the smallest signed 32-bit integer',
+  ['4294967295'] = 'the largest unsigned 32-bit integer, or -1 as a signed one',
+  ['4294967296'] = '2^32, one more than an unsigned 32-bit integer can hold',
+  ['9007199254740991'] = 'the largest integer javascript can count to safely, 2^53 - 1',
+  ['9007199254740992'] = '2^53, up to here a 64-bit float can hold every whole number',
+  ['9223372036854775807'] = 'the largest signed 64-bit integer',
+  ['9223372036854775808'] = '2^63, one more than a signed 64-bit integer can hold',
+  ['-9223372036854775808'] = 'the smallest signed 64-bit integer',
+  ['18446744073709551615'] = 'the largest unsigned 64-bit integer, or -1 as a signed one',
+  ['18446744073709551616'] = '2^64, one more than an unsigned 64-bit integer can hold',
+  ['0x10ffff'] = 'the last unicode character',
+}
