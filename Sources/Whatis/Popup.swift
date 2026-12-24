@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 /// A popover next to the pointer or under the menu bar item. It goes away with esc or a click somewhere else.
@@ -11,7 +12,7 @@ final class Popup: NSObject, NSPopoverDelegate {
 
   private let popover = NSPopover()
   private let anchor = NSPanel(contentRect: .init(x: 0, y: 0, width: 2, height: 2), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-  private var clicks: Any?
+  private var monitors: [Any?] = []
   private var before = NSWorkspace.shared.frontmostApplication
 
   var isOpen: Bool { popover.isShown }
@@ -55,9 +56,14 @@ final class Popup: NSObject, NSPopoverDelegate {
       popover.show(relativeTo: view.bounds, of: view, preferredEdge: above > popover.contentSize.height + 20 ? .maxY : .minY)
     }
     controller.view.window?.makeKey()
-    clicks = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
-      self?.close()
-    }
+    monitors = [
+      NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in self?.close() },
+      NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+        guard event.keyCode == kVK_Escape, !Shortcut.shared.isRecording else { return event }
+        self?.close()
+        return nil
+      },
+    ]
   }
 
   func close() {
@@ -65,8 +71,8 @@ final class Popup: NSObject, NSPopoverDelegate {
   }
 
   func popoverDidClose(_: Notification) {
-    clicks.map(NSEvent.removeMonitor)
-    clicks = nil
+    monitors.compactMap { $0 }.forEach(NSEvent.removeMonitor)
+    monitors = []
     anchor.orderOut(nil)
     guard NSApp.isActive, let before else { return }
     if #available(macOS 14, *) { NSApp.yieldActivation(to: before) }

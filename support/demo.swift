@@ -122,9 +122,12 @@ wait(4)
 NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.TextEdit").first?.activate()
 wait(1)
 picture("2-textedit")
-guard let editor = app("com.apple.TextEdit"), let window = (attribute(editor, "AXWindows") as? [AXUIElement])?.first, let area = area(window) else {
-  print("no window of textedit"); exit(1)
+var found: AXUIElement?
+for _ in 1...30 where found == nil {
+  found = (app("com.apple.TextEdit").flatMap { attribute($0, "AXWindows") as? [AXUIElement] } ?? []).compactMap { area($0) }.first
+  if found == nil { wait(1) }
 }
+guard let area = found else { print("no window of textedit"); exit(1) }
 for (n, (first, all)) in [("1767225600", "1767225600"), ("0x8badf00d", "0x8badf00d"), ("137", "137")].enumerated() {
   let rect = place(of: first, in: area)
   print(all, "is at", rect)
