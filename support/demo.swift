@@ -39,6 +39,23 @@ func texts(_ element: AXUIElement) -> [String] {
   return own + children(element).flatMap(texts)
 }
 
+/// where the first thing with this text is
+func place(of piece: String) -> CGRect? {
+  func find(_ element: AXUIElement) -> CGRect? {
+    if ["AXTitle", "AXValue", "AXDescription"].contains(where: { (attribute(element, $0) as? String)?.contains(piece) == true }), let at = attribute(element, "AXPosition"), let size = attribute(element, "AXSize") {
+      var rect = CGRect.zero
+      AXValueGetValue(at as! AXValue, .cgPoint, &rect.origin)
+      AXValueGetValue(size as! AXValue, .cgSize, &rect.size)
+      return rect
+    }
+    for child in children(element) { if let found = find(child) { return found } }
+    return nil
+  }
+  guard let app = app("io.github.cole-godfrey.whatis") else { return nil }
+  for window in attribute(app, "AXWindows") as? [AXUIElement] ?? [] { if let found = find(window) { return found } }
+  return nil
+}
+
 func shown() -> [String] {
   guard let app = app("io.github.cole-godfrey.whatis") else { return ["not running"] }
   return (attribute(app, "AXWindows") as? [AXUIElement] ?? []).flatMap(texts)
@@ -137,6 +154,13 @@ for (n, (first, all)) in [("1767225600", "1767225600"), ("0x8badf00d", "0x8badf0
   wait(1.5)
   picture("3-\(n)")
   print("shows:", shown())
+  if n == 0, let row = place(of: "thu 2026-01-01") {
+    print("clicking on the row at", row)
+    click(.init(x: row.midX, y: row.midY))
+    print("copied:", NSPasteboard.general.string(forType: .string) ?? "-", "still open:", !shown().isEmpty)
+    picture("3-copied")
+    wait(1.2)
+  }
   press(53)
   wait(0.6)
   print("after esc:", shown(), "in front:", NSWorkspace.shared.frontmostApplication?.localizedName ?? "-")
@@ -175,11 +199,24 @@ for (name, at) in [("right", CGPoint(x: screen.maxX - 4, y: 300)), ("left", .ini
   press(53)
   wait(0.8)
 }
+press(13, [.maskControl, .maskAlternate])
+wait(1.2)
+if let row = place(of: "0x8badf00d") {
+  click(.init(x: row.midX, y: row.midY))
+  wait(0.5)
+  print("clicked on an example:", shown())
+}
+press(53)
+wait(0.8)
 move(.init(x: 500, y: 500))
 run("/usr/bin/open", "whatis:" + (1...60).map { "line%20\($0)%20exit%20code%20\($0)" }.joined(separator: "%0A"))
 wait(1.5)
 picture("7-long")
-click(.init(x: 900, y: 600))
+print("in front:", NSWorkspace.shared.frontmostApplication?.localizedName ?? "-", "at", place(of: "exit code 9") ?? .zero, "windows:", (app("io.github.cole-godfrey.whatis").flatMap { attribute($0, "AXWindows") as? [AXUIElement] } ?? []).count)
+if let line = place(of: "exit code 9") {
+  click(.init(x: line.midX, y: line.midY))
+  print("after a click inside:", shown().count)
+}
+click(.init(x: 300, y: 620))
 wait(1)
-picture("8-clicked-away")
-print("after a click somewhere else:", shown())
+print("after a click somewhere else:", shown().count)
