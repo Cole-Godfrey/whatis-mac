@@ -210,7 +210,7 @@ local hash = {
 local function binary(n)
   local bits = ''
   repeat
-    bits, n = (n % 2) .. bits, floor(n / 2)
+    bits, n = ('%d'):format(n % 2) .. bits, floor(n / 2)
   until n == 0
   return vim.trim(((('0'):rep(-#bits % 4) .. bits):gsub('....', '%0 ')))
 end
@@ -220,7 +220,7 @@ local function bytes(n)
   while n >= 1024 and i < #units do
     n, i = n / 1024, i + 1
   end
-  return (n == floor(n) and '%d %s' or '%.2f %s'):format(n, units[i])
+  return (n == floor(n) and '%.0f %s' or '%.2f %s'):format(n, units[i])
 end
 
 -- 0x58465342 is "XFSB". lots of magic numbers are just letters
@@ -273,7 +273,7 @@ local size_words = { 'size', 'byte', 'limit', 'mem', 'buffer', 'length', 'capaci
 
 -- 60 * 60 * 24 and 1 << 20
 local function calculate(text)
-  local value = 1
+  local value = 1.0 -- lua 5.4 would count in 64-bit integers without the point
   for op, n in ('*' .. text:gsub('[_%s]', ''):gsub('<<', '<')):gmatch('([*<])(%d+)') do
     value = op == '*' and value * tonumber(n) or value * 2 ^ tonumber(n)
   end
@@ -424,7 +424,10 @@ local size = {
       return {
         title = 'size',
         short = words,
-        rows = { { 'is', words .. ', the same as ' .. bytes(small) }, { 'or', util.commas(big) .. ' bytes, for programs that count in 1024s' } },
+        rows = {
+          { 'is', words .. (small >= 1024 and ', the same as ' .. bytes(small) or '') },
+          big > 0 and { 'or', util.commas(big) .. ' bytes, for programs that count in 1024s' } or nil,
+        },
       }
     end
   end,

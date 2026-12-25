@@ -803,6 +803,8 @@ M.general = {
   [126] = "found, but it can't be run",
   [127] = 'command not found',
   [128] = "often git that gave up, or a container that couldn't be started",
+  [146] = 'paused with ctrl+z on a mac, fg goes on with it',
+  [148] = 'paused with ctrl+z on linux, fg goes on with it',
   [255] = 'exit -1, or ssh itself failed',
   [9009] = "windows doesn't know that command or program",
   [4294901760] = "windows powershell couldn't start",
@@ -817,10 +819,10 @@ M.sysexits = {
   [76] = 'the other side said something that breaks the protocol', [77] = "it isn't allowed", [78] = "something in the config isn't right",
 }
 
--- the numbers that are the same on linux and macs, and some that only linux has. a program that's stopped by one ends with 128 more
+-- the numbers that are the same on linux and macs, and some where macs have something else. a program that's stopped by one ends with 128 more
 M.signals = {
   [1] = 'sighup, its terminal went away', [2] = 'sigint, ctrl+c', [3] = 'sigquit', [4] = 'sigill, a bad instruction', [5] = 'sigtrap', [6] = 'sigabrt, it stopped itself', [7] = "sigbus, memory that isn't there, often a full /dev/shm in containers", [8] = 'sigfpe, bad math like dividing by zero',
-  [9] = 'sigkill, often because memory ran out', [11] = 'sigsegv, it touched memory it should not', [13] = 'sigpipe, nobody was reading its output', [14] = 'sigalrm', [15] = 'sigterm, it was asked to stop', [24] = 'sigxcpu, it used too much time of the processor', [25] = 'sigxfsz, a file got too big', [31] = "sigsys, it asked the kernel for something that isn't allowed, like in containers",
+  [9] = 'sigkill, often because memory ran out', [10] = "sigusr1. on macs it's sigbus, for memory that isn't there", [11] = 'sigsegv, it touched memory it should not', [12] = "sigusr2, which clusters can send when the time for a job is nearly up. on macs it's sigsys", [13] = 'sigpipe, nobody was reading its output', [14] = 'sigalrm', [15] = 'sigterm, it was asked to stop', [24] = 'sigxcpu, it used too much time of the processor', [25] = 'sigxfsz, a file got too big', [31] = "sigsys, it asked the kernel for something that isn't allowed, like in containers",
 }
 
 -- why hadoop's yarn stopped a container, which are negative numbers
@@ -972,7 +974,7 @@ function M.common(n)
   if signal and n ~= -1 then
     return ('stopped by signal %d: %s'):format(n > 0 and n - 128 or -n, signal), n > 0 or n == -9 or n == -11 or n == -6 or n == -15
   end
-  return M.general[n] or M.sysexits[n] or M.yarn[n], (n >= 124 and n < 128) or n == 255 or n > 9000 or n <= -100
+  return M.general[n] or M.sysexits[n] or M.yarn[n], (n >= 124 and n < 128) or n == 146 or n == 148 or n == 255 or n > 9000 or n <= -100
 end
 
 ---@param name string

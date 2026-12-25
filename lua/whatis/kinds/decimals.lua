@@ -102,7 +102,7 @@ local hex_float = {
   find = util.patterns('%f[%w_]0[xX]%x+%.?%x*[pP][+-]?%d+'),
   explain = function(text)
     local whole, fraction, power = text:match('^0[xX](%x+)%.?(%x*)[pP]%+?(-?%d+)$')
-    local value = 0
+    local value = 0.0 -- not a 64-bit integer in lua 5.4
     for digit in (whole .. fraction):gmatch('%x') do
       value = value * 16 + tonumber(digit, 16)
     end

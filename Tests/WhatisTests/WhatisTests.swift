@@ -13,6 +13,8 @@ final class WhatisTests: XCTestCase {
       ("*/15 9-17 * * 1-5", "cron schedule", "every 15 minutes from 09:00 to 17:45, monday to friday"),
       ("0640", "file mode", "rw-r-----"),
       ("exit code 137", "exit code", "stopped by signal 9: sigkill"),
+      ("1 KB", "size", "1,000 bytes"),
+      ("exit code 146", "exit code", "paused with ctrl+z"),
     ] {
       let answer = await first(text)
       XCTAssertEqual(answer?.title, title, text)

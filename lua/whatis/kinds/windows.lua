@@ -314,7 +314,8 @@ local function span(text)
     return found
   end
   local minutes = -tonumber(text) / 600000000
-  local words = minutes % 1440 == 0 and minutes / 1440 .. ' day' or minutes % 60 == 0 and minutes / 60 .. ' hour' or ('%.4g minute'):format(minutes)
+  local words = minutes % 1440 == 0 and ('%.0f day'):format(minutes / 1440) or minutes % 60 == 0 and ('%d hour'):format(minutes / 60)
+    or ('%.4g minute'):format(minutes)
   return answer('duration in windows', words .. (words:find('^1 ') and '' or 's'), { 'counts', 'steps of 100 nanoseconds, with a minus' })
 end
 

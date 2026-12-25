@@ -192,7 +192,7 @@ function M.rows(spec)
     words[#words + 1] = ('with %s in front'):format(spec.prefix)
   end
   if spec.width then
-    words[#words + 1] = type(spec.width) == 'string' and ('as wide as %s says'):format(spec.width) or ('at least %d wide'):format(spec.width)
+    words[#words + 1] = type(spec.width) == 'string' and ('as wide as %s says'):format(spec.width) or ('at least %.0f wide'):format(spec.width)
     local fill = spec.fill == '0' and 'zeros' or (spec.fill or ' ') == ' ' and 'spaces' or spec.fill
     local align = spec.align or spec.left and fill ~= 'zeros' and letter:find('^[sv?]$') and '<' or '>'
     words[#words + 1] = align == '^' and 'in the middle, ' .. fill .. ' around it' or fill .. (align == '<' and ' after it' or ' in front')

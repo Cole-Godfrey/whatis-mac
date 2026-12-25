@@ -200,14 +200,14 @@ end
 -- where the values of a line start and end, without plain numbers unless one is at `col`. columns start at 0
 ---@param line string
 ---@param col? integer
----@return { from: integer, to: integer }[]
+---@return { from: integer, to: integer, rank: integer }[]
 function M.values(line, col)
   local here, hits, skipped = look(0, line, (col or 0) + 1)
   local list = {}
   for _, hit in ipairs(col and answers(here) and here or hits) do
     local last = list[#list]
     if (col or hit.rank < 3 and not hit.answer.part) and (not last or hit.s + skipped > last.to) then
-      list[#list + 1] = { from = hit.s + skipped, to = hit.e + skipped }
+      list[#list + 1] = { from = hit.s + skipped, to = hit.e + skipped, rank = hit.rank }
     end
   end
   return list

@@ -144,7 +144,7 @@ local function iso_duration(text)
       if not unit or not n then
         return
       end
-      out[#out + 1] = ('%s %s%s'):format(tostring(n), unit[1], n == 1 and '' or 's')
+      out[#out + 1] = ('%.14g %s%s'):format(n, unit[1], n == 1 and '' or 's')
       seconds, fixed = seconds + n * (unit[2] or 0), fixed and unit[2] ~= nil
       return ''
     end)
@@ -158,7 +158,7 @@ local function iso_duration(text)
   local words = table.concat(out, ' ')
   local rows = { { 'means', words } }
   if fixed and seconds >= 60 then
-    rows[2] = { 'seconds', util.commas(seconds == floor(seconds) and seconds or tostring(seconds)) }
+    rows[2] = { 'seconds', util.commas(seconds == floor(seconds) and seconds or ('%.14g'):format(seconds)) }
   end
   return { title = 'duration', short = words, rows = rows }
 end
@@ -215,7 +215,8 @@ local unix = {
     if t < 1e9 or t >= 4102444800 then -- 2001 to 2100
       return
     end
-    if t > ctx.now + 20 * 31556952 and not util.mentions(ctx, stamp_words) then -- 20 years from now
+    local years = (t - ctx.now) / 31556952
+    if years > 20 and not util.mentions(ctx, stamp_words) then
       return
     end
     -- 1000000000 and 1073741824 (1 gib) are more likely to be themselves
@@ -228,8 +229,8 @@ local unix = {
       title = 'unix time in ' .. unit,
       short = util.short_time(t, ctx),
       rows = util.moment(t, ctx, not frac:find('^0*$') and frac or nil),
-      -- ids from discord and x have 19 digits too
-      rank = #int == 19 and (ctx.asked or not util.mentions(ctx, stamp_words)) and 3 or 1,
+      -- ids from discord and x have 19 digits too, and big numbers in lists of processes look like the years after 2030
+      rank = #int == 19 and (ctx.asked or not util.mentions(ctx, stamp_words)) and 3 or years > 5 and not util.mentions(ctx, stamp_words) and 2 or 1,
     }
   end,
 }

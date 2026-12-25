@@ -130,7 +130,8 @@ local function screen(text)
     table.insert(rows, 1, { 'called', screens[w .. 'x' .. h] })
   end
   if w / d < 100 and h / d < 100 then
-    rows[#rows + 1] = { 'shape', ({ ['8:5'] = '16:10', ['7:3'] = '21:9' })[w / d .. ':' .. h / d] or w / d .. ':' .. h / d }
+    local shape = ('%d:%d'):format(w / d, h / d)
+    rows[#rows + 1] = { 'shape', ({ ['8:5'] = '16:10', ['7:3'] = '21:9' })[shape] or shape }
   else
     rows[#rows + 1] = { 'shape', ('%.2f:1'):format(w / h) }
   end

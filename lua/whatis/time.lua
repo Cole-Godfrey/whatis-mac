@@ -90,7 +90,7 @@ function M.format(t, opts)
 end
 
 local function plural(n, unit)
-  return ('%d %s%s'):format(n, unit, n == 1 and '' or 's')
+  return ('%.0f %s%s'):format(n, unit, n == 1 and '' or 's')
 end
 M.plural = plural
 

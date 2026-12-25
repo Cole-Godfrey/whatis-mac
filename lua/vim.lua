@@ -36,12 +36,22 @@ if format('%x', 2 ^ 40) ~= '10000000000' then
   end
 end
 
-if number('ffffffffff', 16) ~= 2 ^ 40 - 1 then
+-- lua 5.4 has 64-bit integers, which it doesn't round like everything else does
+local function rounded(value)
+  local n = number(value)
+  if type(value) == 'string' and #value > 15 and math.type and math.type(n) == 'integer' then
+    local float = number(vim.trim(value) .. '.0')
+    return math.abs(float) >= 2 ^ 53 and float or n
+  end
+  return n
+end
+
+if number('ffffffffff', 16) ~= 2 ^ 40 - 1 or math.type then
   function tonumber(value, base)
     if not base or base == 10 then
-      return number(value)
+      return rounded(value)
     end
-    local n = 0
+    local n = 0.0
     local text = tostring(value):lower():gsub(base == 16 and '^0x' or '^$', '')
     for c in text:gmatch('.') do
       local d = digits:find(c, 1, true)
@@ -50,7 +60,7 @@ if number('ffffffffff', 16) ~= 2 ^ 40 - 1 then
       end
       n = n * base + d - 1
     end
-    return text ~= '' and n or nil
+    return text ~= '' and (n < 2 ^ 53 and math.floor(n) or n) or nil
   end
 end
 
@@ -66,10 +76,10 @@ function vim.startswith(text, start)
   return text:sub(1, #start) == start
 end
 
-function vim.split(text, sep)
+function vim.split(text, sep, opts)
   local out, at = {}, 1
   while true do
-    local s, e = text:find(sep, at)
+    local s, e = text:find(sep, at, opts and opts.plain)
     if not s then
       out[#out + 1] = text:sub(at)
       return out
@@ -132,9 +142,9 @@ function vim.tbl_extend(_, ...)
   return out
 end
 
-function vim.list_extend(list, more)
-  for _, v in ipairs(more) do
-    list[#list + 1] = v
+function vim.list_extend(list, more, first)
+  for i = first or 1, #more do
+    list[#list + 1] = more[i]
   end
   return list
 end
@@ -229,7 +239,7 @@ vim.fn = {
       local n = code(char)
       if n < 32 or n == 127 then
         return '^' .. (n == 127 and '?' or string.char(n + 64))
-      elseif #char == 1 and n > 127 then
+      elseif n > 127 and (#char == 1 or n < 160) then
         return ('<%02x>'):format(n)
       end
       for _, r in ipairs(invisible) do
@@ -247,6 +257,8 @@ local base64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/
 
 function vim.base64.decode(text)
   assert(#text % 4 == 0 and text:find('^[%w+/]*=?=?$'), 'not base64')
+  -- the bits that don't fill a byte have to be 0
+  assert(not text:find('[^AQgw]==$') and not text:find('[^AEIMQUYcgkosw048=]=$'), 'not base64')
   return (text:gsub('(.)(.)(.)(.)', function(...)
     local n, pad = 0, 0
     for _, c in ipairs({ ... }) do
@@ -442,6 +454,9 @@ vim.api = {
   nvim_create_namespace = function() end,
   nvim_buf_get_name = function()
     return ''
+  end,
+  nvim_buf_get_lines = function()
+    return {}
   end,
 }
 
