@@ -392,10 +392,16 @@ local function offset_words(seconds)
   return ('%s%02d:%02d'):format(seconds < 0 and '-' or '+', floor(n / 3600), floor(n % 3600 / 60))
 end
 
+-- places without a short name for their clock have <+07> there
+local function called(clock)
+  return clock.name:find('^[+-]') and '' or ', called ' .. clock.name
+end
+
 ---@param text string
 ---@param t integer unix time
+---@param place? boolean somebody asked about Europe/Berlin and not about the rule
 ---@return whatis.Answer?
-function M.about_zone(text, t)
+function M.about_zone(text, t, place)
   local zone = M.zone(text)
   if not zone then
     return
@@ -406,12 +412,12 @@ function M.about_zone(text, t)
   if dst then
     local label = dst.offset > std.offset and 'in summer' or 'in winter'
     short = ('%s, %s %s'):format(short, label, offset_words(dst.offset))
-    rows[1] = { 'offset', ('%s from utc, called %s'):format(offset_words(std.offset), std.name) }
-    rows[2] = { label, ('%s, called %s'):format(offset_words(dst.offset), dst.name) }
+    rows[1] = { 'offset', ('%s from utc%s'):format(offset_words(std.offset), called(std)) }
+    rows[2] = { label, offset_words(dst.offset) .. called(dst) }
     rows[3] = { 'from', rule_words(zone.first) }
     rows[4] = { 'to', rule_words(zone.last) }
   else
-    rows[1] = { 'offset', ('%s from utc all year, called %s'):format(offset_words(std.offset), std.name) }
+    rows[1] = { 'offset', ('%s from utc all year%s'):format(offset_words(std.offset), called(std)) }
   end
   rows[#rows + 1] = { 'now', with_day(t + now.offset) .. ' there' }
   if change_at and after then
@@ -420,7 +426,7 @@ function M.about_zone(text, t)
   if zone.guessed then
     rows[#rows + 1] = { 'careful', "it doesn't say when summer starts, so most systems take the dates of the us" }
   end
-  if std.offset ~= 0 then
+  if std.offset ~= 0 and not place then
     local sign = text:match('^<[^>]*>([+-]?)') or text:match('^%a+([+-]?)')
     rows[#rows + 1] = { 'careful', ('the sign is the other way around here. %s means %s utc'):format(sign == '' and 'no sign' or sign, std.offset > 0 and 'ahead of' or 'behind') }
   end

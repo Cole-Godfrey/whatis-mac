@@ -190,6 +190,38 @@ function M.mentions(ctx, words, exact)
   return ctx.said[words]
 end
 
+-- who a windows id like S-1-5-18 stands for
+---@return string?
+function M.sid(text)
+  local codes = require('whatis.codes')
+  local rest = text:match('^S%-1%-5%-32%-(%d+)$')
+  if codes.sids[text] or rest then
+    local group = codes.windows_groups[tonumber(rest)]
+    return codes.sids[text] or group and 'the group ' .. group
+  end
+  rest = text:match('^S%-1%-5%-21%-%d+%-%d+%-%d+%-(%d+)$')
+  if rest then
+    local n = tonumber(rest)
+    return codes.windows_users[n] or n >= 1000 and 'a user, group or computer that somebody made' or nil
+  end
+  local shapes = {
+    { '^S%-1%-5%-5%-%d+%-%d+$', 'one time somebody signed in (logon session)' },
+    { '^S%-1%-5%-80%-%d+%-', 'one service' },
+    { '^S%-1%-5%-82%-%d+%-', 'an application pool in iis' },
+    { '^S%-1%-5%-83%-1%-', 'a virtual machine in hyper-v' },
+    { '^S%-1%-5%-90%-', 'the window manager of windows (dwm)' },
+    { '^S%-1%-5%-96%-', 'what loads fonts in windows' },
+    { '^S%-1%-15%-2%-%d+%-', 'an app from the store' },
+    { '^S%-1%-15%-3%-', 'something an app from the store may do (capability)' },
+    { '^S%-1%-12%-1%-', 'a user, group or device in entra (azure ad)' },
+  }
+  for _, shape in ipairs(shapes) do
+    if text:find(shape[1]) then
+      return shape[2]
+    end
+  end
+end
+
 -- the rows every moment in time gets
 function M.moment(t, ctx, frac)
   local rows = { { 'utc', time.format(t, { utc = true, frac = frac }) } }

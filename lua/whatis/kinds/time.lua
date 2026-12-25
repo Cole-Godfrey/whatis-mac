@@ -12,6 +12,10 @@ end
 -- 2026-12-22, maybe with a time and a zone after it
 local function find_iso(line, init)
   local s, e = line:find('%f[%w]%d%d%d%d%-%d%d%-%d%d%f[%D]', init)
+  local s2, e2 = line:find('%f[%w][12]%d%d%d/[01]%d/[0-3]%d%f[%D]', init) -- nginx, go and robocopy
+  if s2 and (not s or s2 < s) then
+    s, e = s2, e2
+  end
   if not s then
     return
   end
@@ -28,11 +32,15 @@ end
 
 local basic = '(%d%d%d%d)(%d%d)(%d%d)T(%d%d)(%d%d)(%d%d)(Z?)' -- calendars and aws
 local http = '(%d%d?) (%a%a%a) (%d%d%d%d) (%d%d):(%d%d):(%d%d) ([+-]?%w+)' -- http headers and mail
+local ldap = '(%d%d%d%d)(%d%d)(%d%d)(%d%d)(%d%d)(%d%d)%.?%d*(Z)' -- active directory and certificates
 local log = '(%d%d)/(%a%a%a)/(%d%d%d%d):(%d%d):(%d%d):(%d%d) ([+-]%d%d%d%d)' -- nginx and apache
 
 ---@return { y: integer, m: integer, d: integer, h?: integer, min?: integer, s?: integer, frac?: string, zone?: string }?
 local function read(text)
   local y, m, d, h, min, s, zone = text:match('^' .. basic .. '$')
+  if not y then
+    y, m, d, h, min, s, zone = text:match('^' .. ldap .. '$')
+  end
   if not y then
     d, m, y, h, min, s, zone = text:match(http .. '$')
     if not y then
@@ -43,7 +51,7 @@ local function read(text)
   local frac
   if not y then
     local rest
-    y, m, d, rest = text:match('^(%d+)%-(%d+)%-(%d+)(.*)$')
+    y, m, d, rest = text:match('^(%d+)[-/](%d+)[-/](%d+)(.*)$')
     h, min, s, frac, zone = rest:match('^.(%d%d):(%d%d):?(%d?%d?)[.,]?(%d*)%s*(.*)$')
   end
   return m and {
@@ -71,7 +79,7 @@ local date = {
   rank = 0,
   find = function(line, init)
     local s, e = find_iso(line, init)
-    local s2, e2 = util.patterns('%f[%w]' .. basic .. '%f[%W]', '%f[%w]' .. http .. '%f[%W]', '%f[%w]' .. log .. '%f[%W]')(line, init)
+    local s2, e2 = util.patterns('%f[%w]' .. basic .. '%f[%W]', '%f[%w]' .. ldap .. '%f[%W]', '%f[%w]' .. http .. '%f[%W]', '%f[%w]' .. log .. '%f[%W]')(line, init)
     if s2 and (not s or s2 < s) then
       -- take the weekday in "Tue, 22 Dec 2026" along
       local from = line:sub(init, s2 - 1):match('()%f[%w]%a%a%a,? $')

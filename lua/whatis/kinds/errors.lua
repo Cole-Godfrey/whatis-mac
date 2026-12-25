@@ -300,6 +300,33 @@ local find, explain = util.after({
   { { 'xid' }, 'xid %([^)]*%): ()%d+()', code('nvidia error', 'xid') },
 })
 
+local windows_titles = {
+  status = 'windows error', hresult = 'windows error', update = 'error of windows update', task = 'scheduled task in windows', bugs = 'blue screen of windows', kerberos = 'kerberos error',
+}
+-- names that other programs use too
+local shared = {}
+for name in ([[
+  STATUS_TIMEOUT STATUS_PENDING STATUS_BREAKPOINT STATUS_NOT_IMPLEMENTED STATUS_INVALID_PARAMETER STATUS_NO_MEMORY STATUS_NOT_SUPPORTED STATUS_CANCELLED STATUS_NOT_FOUND
+  STATUS_CONNECTION_RESET STATUS_CONNECTION_REFUSED STATUS_END_OF_FILE STATUS_BUFFER_OVERFLOW STATUS_DISK_FULL STATUS_IO_TIMEOUT STATUS_DELETE_PENDING STATUS_ACCOUNT_DISABLED STATUS_ACCOUNT_EXPIRED
+  E_PENDING E_BOUNDS E_ABORT E_POINTER E_HANDLE MEMORY_MANAGEMENT REGISTRY_ERROR HYPERVISOR_ERROR FAT_FILE_SYSTEM NTFS_FILE_SYSTEM
+]]):gmatch('%S+') do
+  shared[name] = true
+end
+local about_windows = { 'windows', 'ntstatus', 'nt_', 'hresult', '%f[%w]hr%f[%W]', '0x%x%x%x%x%x%x%x%x', 'stop code', 'bug ?check', 'blue ?screen', 'bsod', 'win32' }
+
+local function add_windows(names)
+  for topic, title in pairs(windows_titles) do
+    for number, name, words in require('whatis.windows')[topic]:gmatch('(%S+) (%S+) ([^\n]+)') do
+      if name ~= '-' and not names[name] then
+        names[name] = answer(title, words, { 'number', '0x' .. (topic == 'bugs' and ('0'):rep(8 - #number) or '') .. number })
+        if topic == 'status' then
+          names['NT_' .. name] = names[name] -- how samba writes it
+        end
+      end
+    end
+  end
+end
+
 -- names like EADDRINUSE and SQLITE_BUSY, wherever they are
 local known ---@type table<string, whatis.Answer>
 local function all_names()
@@ -347,6 +374,8 @@ local function all_names()
   for name, words in pairs(list('crash')) do
     names[name] = answer('crash report', words)
   end
+  add_windows(names)
+  names.KDC_ERR_ETYPE_NOTSUPP, names.CBS_E_CANNOT_REMOVE = names.KDC_ERR_ETYPE_NOSUPP, names.CBS_E_CANNOT_UNINSTALL
   names.errSecSuccess = answer('macos error', 'it worked', { 'number', '0' })
   names.errSecUserCanceled, names.errSecParam = names.userCanceledErr, names.paramErr
   names.errSecInternalComponent = answer('macos error', "codesign can't use its key, often because the keychain is locked, like over ssh")
@@ -400,7 +429,7 @@ local name = {
       return
     end
     local found = all_names()[text] or text:find('.', 1, true) and swift_name(text) or text:find('^EXC_') and exception(text)
-    if found and found.title == 'prisma error' and not util.mentions(ctx, prisma_words) then
+    if found and found.title == 'prisma error' and not util.mentions(ctx, prisma_words) or shared[text] and not util.mentions(ctx, about_windows) then
       return -- cars have codes like that too
     elseif text == 'KERN_INVALID_ADDRESS' or text == 'EXC_BAD_ACCESS' then
       local address = ctx.line:match('KERN_INVALID_ADDRESS at 0x(%x+)') or ctx.line:match('EXC_BAD_ACCESS %(code=1, address=0x(%x+)')

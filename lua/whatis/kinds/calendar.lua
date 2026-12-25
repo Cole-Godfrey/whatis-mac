@@ -1,4 +1,4 @@
--- RRULE:FREQ=WEEKLY;BYDAY=MO, rate(5 minutes) and time zones like CET-1CEST,M3.5.0,M10.5.0/3
+-- RRULE:FREQ=WEEKLY;BYDAY=MO, rate(5 minutes) and time zones like CET-1CEST,M3.5.0,M10.5.0/3 or Europe/Berlin
 local util = require('whatis.util')
 
 local loaded
@@ -84,5 +84,67 @@ local find_zone, explain_zone = util.all_at_once(function(ctx)
   return found
 end)
 
+local places
+local function place(name)
+  if not places then
+    places = {}
+    for rule, names in require('whatis.zones'):gmatch('(%S+) ([^\n]+)') do
+      for old, sign, new in names:gmatch('([^%s=!]+)([=!]?)(%S*)') do
+        places[old:lower()] = { name = old, rule = rule, old = sign, new = new }
+      end
+    end
+  end
+  return places[name:lower()]
+end
+
+local regions = {}
+for name in ('africa america antarctica arctic asia atlantic australia brazil canada chile etc europe indian mexico pacific us'):gmatch('%a+') do
+  regions[name] = true
+end
+
+local zone_name = {
+  name = 'time zone',
+  rank = 0,
+  find = function(line, init, ctx)
+    while true do
+      local s, e = line:find('%f[%w]%a+/%a[%w_+/-]*', init)
+      if not s then
+        return
+      end
+      if regions[line:match('^%a+', s):lower()] then
+        while line:sub(e, e):find('[/_+-]') do
+          e = e - 1
+        end
+        local found = place(line:sub(s, e))
+        if found and (found.name == line:sub(s, e) or ctx.asked) then
+          return s, e
+        end
+      end
+      init = line:find('/', s, true) + 1
+    end
+  end,
+  explain = function(text, ctx)
+    local found = place(text)
+    local answer = found and calendar().about_zone(found.rule, ctx.now, true)
+    if not answer then
+      return
+    end
+    for i, row in ipairs(answer.rows) do
+      if row[1] == 'now' then
+        table.insert(answer.rows, 1, table.remove(answer.rows, i))
+      end
+    end
+    local sign, hours = text:match('^%a+/%a+([+-])(%d+)$')
+    if found.old == '!' then
+      answer.rows[#answer.rows + 1] = { 'careful', ('an old name for %s. debian 13 and ubuntu 24.04 only have it in the package tzdata-legacy'):format(found.new) }
+    elseif found.old == '=' then
+      answer.rows[#answer.rows + 1] = { 'newer name', found.new }
+    elseif sign and hours ~= '0' then
+      answer.rows[#answer.rows + 1] = { 'careful', ('the sign is the wrong way around in these names, this is %s hour%s %s utc'):format(hours, hours == '1' and '' or 's', sign == '+' and 'behind' or 'ahead of') }
+    end
+    return answer
+  end,
+}
+
 ---@type whatis.Kind[]
-return { repeats, rate, { name = 'time zone', rank = 0, find = find_zone, explain = explain_zone } }
+return { repeats, rate, { name = 'time zone', rank = 0, find = find_zone, explain = explain_zone }, zone_name }

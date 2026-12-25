@@ -49,6 +49,11 @@ final class WhatisTests: XCTestCase {
   }
 
   /// None of these can break it, like bytes inside of base64 that aren't text.
+  func testWindowsEvent() async {
+    let reply = await Engine.shared.ask("Event ID:      4625\nLogon Type:\t\t3\nstatus: NXDOMAIN")
+    XCTAssertEqual(reply.lines?.map(\.note), ["a logon failed, the status says why", "over the network, like for a shared folder", "this name doesn't exist"])
+  }
+
   func testStrange() async {
     for text in ["//79/A==", "ü", "\u{0}", "\u{200b}", "👩‍💻", String(repeating: "0x", count: 5000), String(repeating: "7\n", count: 3000)] {
       let reply = await Engine.shared.ask(text)

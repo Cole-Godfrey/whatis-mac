@@ -27,6 +27,23 @@ ed7ba470-8e54-465e-825c-99712043e01c every setting of windows in one folder (god
 1131f6ad-9c07-11d1-f79f-00c04fc2dcd2 the right to copy active directory with its passwords, a dcsync attack needs it
 89e95b76-444d-4c62-991a-0facbeda640c the right to copy a part of active directory
 00299570-246d-11d0-a768-00aa006e0529 the right to give a user in active directory a new password
+ab721a53-1e2f-11d0-9819-00aa0040529b the right to change a password in active directory, for those who know the old one
+45ec5156-db7e-47bb-b53f-dbeb2d03c40f the right to bring back deleted objects in active directory
+0e10c968-78fb-11d2-90d4-00c04f79dc55 the right to get certificates from a template in active directory
+68b1d179-0d15-4d4f-ab71-46152e79a7bc the right to log on to a computer from a domain that is only trusted for some
+ab721a54-1e2f-11d0-9819-00aa0040529b the right to send emails as somebody else in exchange
+72e39547-7b18-11d1-adef-00c04fd8d5cd the dns name of a computer in active directory
+f3a64788-5306-11d1-a9c5-0000f80367c1 the service names (spn) of an account in active directory
+bf9679c0-0de6-11d0-a285-00aa003049e2 the members of a group in active directory
+bf9679a8-0de6-11d0-a285-00aa003049e2 the logon script of a user in active directory
+3f78c3e5-f79a-46bd-a0b8-9d18116ddc79 who may act for other users on a computer in active directory
+bf967a68-0de6-11d0-a285-00aa003049e2 userAccountControl, the flags of an account in active directory
+bf967a0a-0de6-11d0-a285-00aa003049e2 pwdLastSet, when the password of an account in active directory was set
+4c164200-20c0-11d0-a768-00aa006e0529 the settings of a user's account in active directory
+19195a5b-6da0-11d0-afd3-00c04fd930c9 the domain itself in active directory
+bf967aa5-0de6-11d0-a285-00aa003049e2 organizational units in active directory
+f30e3bc2-9ff0-11d1-b603-0000f80367c1 group policies in active directory
+7b8b558a-93a5-4af7-adca-c017e67f1057 managed service accounts for several servers in active directory
 bf967aba-0de6-11d0-a285-00aa003049e2 users in active directory
 bf967a86-0de6-11d0-a285-00aa003049e2 computers in active directory
 bf967a9c-0de6-11d0-a285-00aa003049e2 groups in active directory

@@ -132,7 +132,7 @@ local function colons(ctx, s, e, family, rank, found)
     local inside = line:sub(from + 1, (colon or last) - 1)
     local spec = colon and formats().colon(line:sub(colon + 1, last - 1), family)
     local how = family == 'python' and inside:match('![rsa]$') or nil ---@type string?
-    if family == 'rust' and not inside:find('^[%w_]*%s*$') or inside:find('\\', 1, true) then
+    if family == 'rust' and not inside:find('^[%w_]*%s*$') or inside:find('\\', 1, true) or inside:find('^%s*"[^"]*"%s*$') then -- {"a": 2} is json
       spec, how = nil, nil
     end
     if spec then
