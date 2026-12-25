@@ -258,7 +258,7 @@ local function cpu(text)
     title = 'cpu',
     rows = {
       { 'is', words },
-      { 'as a limit', ('%d ms of work in every 100 ms%s'):format(n / 10, n > 1000 and ', on several cores' or '') },
+      { 'as a limit', ('%.14g ms of work in every 100 ms%s'):format(n / 10, n > 1000 and ', on several cores' or '') },
     },
   }
 end
@@ -284,6 +284,9 @@ return {
   }),
   kind('cpu', {
     { { 'cpu' }, 'cpus?["\']?%s*[:=]%s*["\']?()%d+m()%f[%W]', cpu },
+    { { 'cpu ' }, '^%s*cpu%s+()%d+m()%s+%(%d+%%%)', cpu }, -- kubectl describe node
+    { { 'cpu ' }, '^%s*cpu%s+%d+m?%s+%(%d+%%%)%s+()%d+m()%s', cpu },
+    { { 'mi', 'gi' }, '^[%l%d][%w .-]-%s()%d+m()%s+%d+[mg]i%s*$', cpu }, -- kubectl top
   }),
   kind('key code', {
     { { 'keycode' }, '%f[%w]keycode%s*[!=]==?%s*()%w+()%f[^%w.]', key },

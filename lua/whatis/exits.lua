@@ -39,9 +39,12 @@ docker, podman
 125 the container wasn't started, because docker or podman itself failed, like for a wrong option or image
 126 the command in the container can't be run
 127 the command doesn't exist in the container
+137 the container was killed, because memory ran out or it was still running 10 seconds after docker stop
 
 kubelet, containerd
 128 the container couldn't be started, the message next to it says why
+137 the container was killed, because memory ran out (OOMKilled) or it didn't stop in time, which is 30 seconds if nothing is set
+255 nobody saw how the container ended, often because the node was restarted. or its program ended with -1
 
 apt-get, ~apt
 100 it couldn't find, get or install something, the lines with E: say what

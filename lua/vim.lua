@@ -490,7 +490,8 @@ if outside then
   function vim.system(args)
     return {
       wait = function()
-        return { stdout = outside.run(unpack(args)) }
+        local stdout, code, stderr = outside.run(unpack(args))
+        return { stdout = stdout, code = code, stderr = stderr }
       end,
     }
   end

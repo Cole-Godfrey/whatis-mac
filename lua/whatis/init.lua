@@ -22,8 +22,8 @@ local config = {
   utc = false,
   check = true,
   inline = {
-    'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'linter code',
-    'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid', 'version',
+    'aws id', 'capabilities', 'constant', 'cron', 'duration', 'error code', 'exit code', 'ip', 'key code', 'kubernetes',
+    'linter code', 'mode', 'oid', 'protocol', 'sid', 'size', 'support', 'system call', 'time zone', 'unix time', 'uuid', 'version',
     'windows',
   },
   kinds = {},
@@ -144,12 +144,13 @@ end
 -- everything a piece of text could be, or only what's at one column of it. columns start at 0
 ---@param text string
 ---@param col? integer
+---@param file? { path: string, ft: string } where the text is from
 ---@return whatis.Answer[]
-function M.explain(text, col)
+function M.explain(text, col, file)
   if col then
-    return answers((look(0, text, col + 1)))
+    return answers((look(file or 0, text, col + 1)))
   end
-  local ctx = context(0, vim.trim((text:gsub('\\\r?\n%s*', ' '))))
+  local ctx = context(file or 0, vim.trim((text:gsub('\\\r?\n%s*', ' '))))
   ctx.asked, ctx.typed = true, true
   local whole, loose = {}, false ---@type whatis.Hit[], boolean?
   for _, hit in ipairs(scan(kinds(), ctx)) do
@@ -163,15 +164,15 @@ function M.explain(text, col)
   end
   local joined = not loose and without_gaps(ctx.line)
   if joined then
-    return M.explain(joined)
+    return M.explain(joined, nil, file)
   end
   -- like deadbeef, or de ad be ef
   local gap = ctx.line:match('^%x%x([ :])%x%x')
   local hex = gap and ctx.line:gsub(gap, '') or ctx.line
   if #whole == 0 and hex:find('^%x+$') and hex:find('%a') and not hex:find('^%d+[eE]%d+$') and hex:lower() ~= 'ed25519' and #hex > 2 and #hex <= 16 then
-    return M.explain('0x' .. hex)
+    return M.explain('0x' .. hex, nil, file)
   end
-  ctx = context(0, ctx.line)
+  ctx = context(file or 0, ctx.line)
   ctx.typed = true
 
   -- a longer text can have several values in it. the ones that mean the same share one answer
@@ -392,7 +393,13 @@ function M.notes(line, file)
   local notes, lower = {}, line:lower()
   for _, hit in ipairs(hits) do
     local note = hit.answer.short
-    if not vim.list_contains(notes, note) and not lower:find(note:lower(), 1, true) then -- there can be a comment that says the same
+    local known = lower:find(note:lower(), 1, true) ~= nil -- there can be a comment that says the same
+    for i, other in ipairs(notes) do
+      if note:find(other, 1, true) or other:find(note, 1, true) then
+        notes[i], known = #note > #other and note or other, true
+      end
+    end
+    if not known then
       notes[#notes + 1] = note
     end
   end

@@ -85,6 +85,7 @@ local function explain(product, version, ctx, quiet, exact)
   }
   local till, paid = unix(found.till), unix(found.paid)
   local over = till and till + 86400 <= ctx.now
+  quiet = quiet or ctx.ft == 'kubectl' and ctx.line:find('mage "', 1, true) ~= nil -- events have the name of the image again and again
   if till then
     rows[3] = { 'fixes', (over and 'ended on ' or 'until ') .. found.till .. ', ' .. time.relative(till, ctx.now) }
     if paid and paid > ctx.now then

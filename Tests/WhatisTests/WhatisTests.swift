@@ -56,6 +56,12 @@ final class WhatisTests: XCTestCase {
     XCTAssertEqual(reply.lines?.map(\.note), ["a logon failed, the status says why", "over the network, like for a shared folder", "this name doesn't exist"])
   }
 
+  func testKubernetes() async {
+    let reply = await Engine.shared.ask("NAME    READY   STATUS             RESTARTS   AGE\napi-0   0/1     CrashLoopBackOff   5          3m\nweb-0   1/1     Running            0          3m")
+    XCTAssertEqual(reply.lines?[1].note, "it keeps ending, so kubernetes waits longer before each new start, up to 5 minutes")
+    XCTAssertNil(reply.lines?[2].note)
+  }
+
   func testStrange() async {
     for text in ["//79/A==", "ü", "\u{0}", "\u{200b}", "👩‍💻", String(repeating: "0x", count: 5000), String(repeating: "7\n", count: 3000)] {
       let reply = await Engine.shared.ask(text)
