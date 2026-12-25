@@ -162,41 +162,13 @@ local function ending(text)
   end
 end
 
--- why macos or ios ended a program, by who did it: "Namespace JETSAM, Code 7" and "Termination Reason: DYLD 1"
-local reasons = {
-  codesigning = {
-    [1] = "the program's signature isn't valid",
-    [2] = "a part of the program doesn't fit its signature, often because the file was replaced while macos still knew the old one",
-    [4] = 'apple only allows other programs to start this one',
-  },
-  jetsam = {
-    [2] = 'the program used more memory than it was allowed to',
-    [4] = 'memory ran out, and this program was chosen to free some',
-    [5] = 'memory ran out, and this program was chosen to free some',
-    [6] = 'memory ran out, and this program was chosen to free some',
-    [7] = 'the program used more memory than one program may use',
-    [8] = 'the disk is almost full',
-    [9] = 'nobody used the program, so it was closed to free memory',
-    [100] = 'the program used too much of the processor',
-  },
-  dyld = {
-    [1] = 'a library is missing',
-    [2] = 'a library is built for another processor',
-    [3] = 'a library is older than the program needs',
-    [4] = "a library doesn't have a function that the program needs, often because the system is too old",
-    [5] = "a library's signature isn't valid",
-    [6] = 'the sandbox keeps the program away from a library',
-    [7] = 'a library is damaged',
-  },
-  tcc = { [0] = 'the app wanted something private, like the camera or the contacts, and its info.plist has no text that says why' },
-}
 local function reason(text, ctx, s)
   local before = ctx.lower:sub(1, s - 1)
   local who = before:match('namespace (%a+), code $') or before:match('termination reason: +(%a+) $')
   if who == 'signal' then
     return ended_by(list('mac_signals')[tonumber(text)])
   end
-  return answer('why the system ended it', reasons[who] and reasons[who][tonumber(text)])
+  return answer('why the system ended it', list('reasons')[who] and list('reasons')[who][tonumber(text)])
 end
 
 local function signals(text)

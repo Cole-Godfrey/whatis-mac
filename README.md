@@ -4,7 +4,7 @@ select a value in any app, press ⇧⌘E, and see what it means.
 
 ![values in a log get selected one after the other, and a small window next to each says what it means: a unix time, a cron schedule, exit code 137, 0x8badf00d and -1009](.github/demo.gif)
 
-it knows unix times, cron schedules, exit codes, crash reports, error codes of macos, ios, linux and windows, device names like `iPhone17,1`, magic numbers, file modes, colors, uuids, tokens, ip ranges, regexes, shell commands with their flags, and [a lot more](https://github.com/Cole-Godfrey/whatis.nvim).
+it knows unix times, cron schedules, exit codes, crash reports, error codes of linux, windows and [apple's systems](https://cole-godfrey.github.io/whatis.nvim/apple.html), device names like `iPhone17,1`, magic numbers, file modes, colors, uuids, tokens, ip ranges, regexes, shell commands with their flags, and [a lot more](https://github.com/Cole-Godfrey/whatis.nvim).
 
 everything happens on your mac. the app needs no permissions, and macos doesn't let it use the network, because it never asked for that right.
 

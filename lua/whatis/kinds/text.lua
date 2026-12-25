@@ -356,12 +356,12 @@ local signal = {
   find = util.patterns('%f[%w_]SIG%u+%d?%f[^%w_]'),
   explain = function(text)
     local codes = require('whatis.codes')
-    for n, entry in ipairs(codes.signals) do
+    for n, entry in pairs(codes.signals) do
       if entry[1] == text:lower() then
-        local rows = { { 'means', entry[2] }, { 'number', ('%d, or %d as an exit code'):format(n, n + 128) } }
+        local rows = { { 'means', entry[2] }, tonumber(n) and { 'number', ('%d, or %d as an exit code'):format(n, n + 128) } or nil }
         for mac, name in ipairs(codes.mac_signals) do
           if name == entry[1] and mac ~= n then
-            rows[3] = { 'on macs', ('%d, or %d'):format(mac, mac + 128) }
+            rows[#rows + 1] = { 'on macs', ('%d, or %d'):format(mac, mac + 128) }
           end
         end
         return { title = 'signal', short = entry[2], rows = rows }

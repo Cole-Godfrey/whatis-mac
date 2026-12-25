@@ -460,11 +460,43 @@ M.signals = {
   { 'sigio', 'a file or socket is ready' },
   { 'sigpwr', 'the power is about to go' },
   { 'sigsys', "a system call that doesn't exist or isn't allowed" },
+  -- only on macs and bsd
+  siginfo = { 'siginfo', 'ctrl+t. programs like dd and ping say how far they are when they get it' },
+  sigemt = { 'sigemt', 'an emulator trap, hardly anything uses it' },
 }
 M.mac_signals = {
   'sighup', 'sigint', 'sigquit', 'sigill', 'sigtrap', 'sigabrt', 'sigemt', 'sigfpe', 'sigkill', 'sigbus', 'sigsegv', 'sigsys',
   'sigpipe', 'sigalrm', 'sigterm', 'sigurg', 'sigstop', 'sigtstp', 'sigcont', 'sigchld', 'sigttin', 'sigttou', 'sigio', 'sigxcpu',
   'sigxfsz', 'sigvtalrm', 'sigprof', 'sigwinch', 'siginfo', 'sigusr1', 'sigusr2',
+}
+
+-- why macos or ios ended a program, by who did it: "Namespace JETSAM, Code 7" and "Termination Reason: DYLD 1"
+M.reasons = {
+  codesigning = {
+    [1] = "the program's signature isn't valid",
+    [2] = "a part of the program doesn't fit its signature, often because the file was replaced while macos still knew the old one",
+    [4] = 'apple only allows other programs to start this one',
+  },
+  jetsam = {
+    [2] = 'the program used more memory than it was allowed to',
+    [4] = 'memory ran out, and this program was chosen to free some',
+    [5] = 'memory ran out, and this program was chosen to free some',
+    [6] = 'memory ran out, and this program was chosen to free some',
+    [7] = 'the program used more memory than one program may use',
+    [8] = 'the disk is almost full',
+    [9] = 'nobody used the program, so it was closed to free memory',
+    [100] = 'the program used too much of the processor',
+  },
+  dyld = {
+    [1] = 'a library is missing',
+    [2] = 'a library is built for another processor',
+    [3] = 'a library is older than the program needs',
+    [4] = "a library doesn't have a function that the program needs, often because the system is too old",
+    [5] = "a library's signature isn't valid",
+    [6] = 'the sandbox keeps the program away from a library',
+    [7] = 'a library is damaged',
+  },
+  tcc = { [0] = 'the app wanted something private, like the camera or the contacts, and its info.plist has no text that says why' },
 }
 
 -- type= in the audit log
