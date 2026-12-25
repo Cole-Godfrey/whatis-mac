@@ -519,6 +519,9 @@ local status = {
     local words = statuses[tonumber(text)]
     if words and util.mentions(ctx, http_words) then
       local before = ctx.lower:sub(math.max(s - 24, 1), s - 1)
+      if before:find('domain%W+%a+%W*$') then -- apple's errors, "PKInstallErrorDomain Code=100"
+        return
+      end
       local sure = not ctx.asked and vim.iter(surely_status):any(function(p)
         return before:find(p) ~= nil
       end)

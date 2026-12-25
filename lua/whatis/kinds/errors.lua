@@ -125,6 +125,63 @@ local function hresult(text)
   return windows(tostring(number))
 end
 
+local macos = code('macos error', 'macos', true)
+local network = code('network error on macs and iphones', 'nsurl', true)
+
+-- not the second line number in keychain.go:57-58
+local function macos_after(text, ctx, s)
+  return not ctx.line:sub(1, s - 1):find('%w$') and macos(text) or nil
+end
+
+local function cocoa(text)
+  local n = tonumber(text)
+  return code(n >= 1550 and n < 1700 and 'core data error' or n > 100000 and 'core data error' or 'cocoa error', 'cocoa', true)(text)
+end
+
+-- NSPOSIXErrorDomain has the numbers of macs
+local function posix(text)
+  local _, mac = named(tonumber(text))
+  return mac and answer('system error', list('errno')[mac][3], { 'name', mac }) or nil
+end
+
+-- "Error Domain=CKErrorDomain Code=9" and "(CKErrorDomain error 9.)" have the domain right before the number
+local domains = {
+  nscocoaerrordomain = cocoa, nsposixerrordomain = posix, nsurlerrordomain = network, kcferrordomaincfnetwork = network,
+  nsosstatuserrordomain = macos, kcfstreamerrordomainssl = macos, avfoundationerrordomain = macos,
+}
+local domain_titles = {
+  skerrordomain = 'app store error', kclerrordomain = 'location error', ckerrordomain = 'icloud error', webkiterrordomain = 'web view error',
+  ['com.apple.localauthentication'] = 'face id or touch id error', ['com.apple.authenticationservices.authorizationerror'] = 'error from sign in with apple or passkeys',
+}
+local function by_domain(text, ctx, s)
+  local before = ctx.lower:sub(math.max(s - 120, 1), s - 1)
+  for _, shape in ipairs({ '([%w.]+)[^%w.]+%a+[^%w.]*$', '([%w.]+)[^%w.]+$' }) do
+    local domain = before:match(shape) or ''
+    if domains[domain] then
+      return domains[domain](text)
+    elseif domain_titles[domain] then
+      local entry = list('domains')[domain][tonumber(text)]
+      local label, words = split(entry or '')
+      return entry and answer(domain_titles[domain], words, { 'name', label }) or nil
+    end
+  end
+end
+
+-- 0xe00002c2 is also written as -536870206
+local function device(title, name, with_names)
+  return function(text)
+    local n = tonumber(text)
+    n = n < 0 and n + 4294967296 or n
+    local found = code(title, name, with_names)(tostring(n))
+    if found then
+      found.rows[#found.rows + 1] = text:find('^0x') and { 'signed', ('%.0f'):format(n - 4294967296) } or { 'hex', ('0x%08x'):format(n) }
+    end
+    return found
+  end
+end
+local iokit = device('macos device error', 'iokit', true)
+local install = device('error from installing an app on an iphone', 'install')
+
 local oracle = code('oracle error', 'oracle')
 local function ora(text)
   local n = tonumber(text:match('%d+'))
@@ -193,6 +250,17 @@ local find, explain = util.after({
   { { 'socket error', 'wsa' }, '[et][ar]%a*' .. gap .. '#?()1[0-2]%d%d%d()%f[^%w]', windows },
   { { '0x8007' }, '%f[%w]()0x8007%x%x%x%x()%f[^%w]', hresult },
   { { '-2147' }, '()%-21470[12]%d%d%d%d()%f[^%w]', hresult },
+  { { 'errordomain', 'authorizationerror', 'com.apple.localauth' }, '[%w.]+[^%w-]+%a*[^%w-]*()%-?%d+()%.?%f[^%w.]', by_domain },
+  { { 'cocoa error' }, 'cocoa error ()%d+()', cocoa },
+  { { '.code' }, '%.code' .. is .. '()%-[123]%d%d%d()%f[^%w.]', network },
+  { { 'kcfstream' }, '[^%w]()%-9%d%d%d()%f[^%w.]', macos },
+  { { 'finder', 'unexpected error occurred' }, 'error code ()%-%d+()%f[^%w]', macos },
+  { { 'osstatus', 'execution error', 'applescript', 'osascript', 'keychain', 'errsec', 'launchservices', 'codesign' }, '()%-%d+()%.?%f[^%w.]', macos_after },
+  { { 'osstatus', 'avaudiosession' }, '%f[%w]()%d%d%d%d%d%d%d%d%d%d?()%.?%f[^%w.]', macos },
+  { { '0xe0000' }, '%f[%w]()0xe0000[02]%x%x()%f[^%w]', iokit },
+  { { '-5368' }, '()%-53687%d%d%d%d()%f[^%w]', iokit },
+  { { '0xe800' }, '%f[%w]()0xe800%x%x%x%x()%f[^%w]', install },
+  { { '-4026' }, '()%-4026[25]%d%d%d%d()%f[^%w]', install },
   { { 'errno' }, '%f[%w_]errno["\']?' .. gap .. '()%-?%d+()%f[^%w]', errno },
   { { 'error -', 'err=-', 'err -', 'ret=-', 'ret -', 'rc=-', 'rc -', 'returned -', 'failed: -', 'failed (-', 'failed with -' }, '[%a:][%s=(]+()%-%d+()%f[^%w.]', kernel },
   { { 'sqlite' }, 'sqlite[^%d]-code[%s:=]+()%d+()%f[^%w]', code('sqlite error', 'sqlite', true) },
@@ -222,10 +290,6 @@ local find, explain = util.after({
   end },
   { { 'alert' }, 'ssl alert number ()%d+()', tls },
   { { 'tls' }, 'tls[^%w]+alert' .. gap .. '()%d+()', tls },
-  { { 'nsurlerror' }, 'code=()%-%d+()', code('network error on macs and iphones', 'nsurl') },
-  { { '.code' }, '%.code' .. is .. '()%-[123]%d%d%d()%f[^%w.]', code('network error on macs and iphones', 'nsurl') },
-  { { 'nsurlerror' }, 'error ()%-%d+()', code('network error on macs and iphones', 'nsurl') },
-  { { 'osstatus', 'execution error', 'applescript', 'osascript', 'keychain', 'errsec', 'launchservices', 'codesign' }, '()%-%d+()%f[^%w.]', code('macos error', 'macos') },
   { { 'net_error', 'net::', 'errorcode' }, '()%-%d%d?%d?()%f[^%w.]', code('chrome network error', 'chrome', true) },
   { { 'err_' }, '%f[%w_]err_[%a%d_]+ %(()%-%d+()%)', code('chrome network error', 'chrome', true) },
   { { 'curl' }, 'curl: %(()%d+()%)', code('curl error', 'curl') },
@@ -246,7 +310,16 @@ local function all_names()
   for name, words in pairs(list('node')) do
     names[name] = answer(name:find('^EAI') and 'dns error' or words:find('^npm') and 'npm error' or 'node error', (words:gsub('^npm: ', '')))
   end
-  local titles = { mysql = 'mysql error', sqlite = 'sqlite error', windows = 'windows error', chrome = 'chrome network error' }
+  local titles = {
+    mysql = 'mysql error', sqlite = 'sqlite error', windows = 'windows error', chrome = 'chrome network error',
+    nsurl = 'network error on macs and iphones', macos = 'macos error', cocoa = 'cocoa error',
+  }
+  for domain, title in pairs(domain_titles) do
+    for n, entry in pairs(list('domains')[domain]) do
+      local name, words = split(entry)
+      names[name or n] = answer(title, words, { 'number', tostring(n) })
+    end
+  end
   for which, title in pairs(titles) do
     for n, entry in pairs(list(which)) do
       local name, words = split(entry)
@@ -267,23 +340,73 @@ local function all_names()
     end
   end
   names.E11000 = code('mongodb error', 'mongodb', true)('11000')
+  for n, entry in pairs(list('iokit')) do
+    local name, words = split(entry)
+    names[name or n] = answer('macos device error', words, { 'number', ('0x%08x'):format(n) })
+  end
+  for name, words in pairs(list('crash')) do
+    names[name] = answer('crash report', words)
+  end
+  names.errSecSuccess = answer('macos error', 'it worked', { 'number', '0' })
+  names.errSecUserCanceled, names.errSecParam = names.userCanceledErr, names.paramErr
   names.errSecInternalComponent = answer('macos error', "codesign can't use its key, often because the keychain is locked, like over ssh")
   known = names
   return names
+end
+
+-- swift writes NSURLErrorTimedOut as URLError.timedOut
+local swift ---@type table<string, whatis.Answer>?
+local swift_types = { URLError = 'NSURLError', CLError = 'kCLError', CKError = 'CKError', SKError = 'SKError', LAError = 'LAError', AVError = 'AVError', ASAuthorizationError = 'ASAuthorizationError' }
+local function swift_name(text)
+  local class, name = text:match('^(%w+)%.(%w+)$')
+  if not swift_types[class] then
+    return
+  elseif not swift then
+    swift = {}
+    for long, found in pairs(all_names()) do
+      swift[tostring(long):lower()] = found
+    end
+  end
+  return swift[(swift_types[class] .. name):lower()]
+end
+
+-- "EXC_BAD_ACCESS (SIGSEGV)" says the same twice, and in "EXC_CRASH (SIGABRT)" only the signal says something
+local function exception(text)
+  local name, signal, rest = text:match('^(EXC_[%u_]+) %((SIG%u+)(.*)$')
+  if not list('crash')[name] then
+    return
+  elseif name ~= 'EXC_CRASH' then
+    return answer('crash report', list('crash')[name])
+  elseif rest:find('Code Signature Invalid') then
+    return answer('crash report', "macos or ios ended the program, because its signature isn't valid")
+  elseif signal == 'SIGKILL' then
+    return answer('crash report', 'the system ended the program, and the termination reason below says why')
+  end
+  for _, entry in pairs(require('whatis.codes').signals) do
+    if entry[1] == signal:lower() then
+      return answer('crash report', entry[2])
+    end
+  end
 end
 
 local prisma_words = { 'prisma', 'err', '["\']p%d%d%d%d["\']' }
 
 local name = {
   name = 'error name',
-  find = util.patterns('%f[%w_]%u[%u%d_]+%f[^%w_]', '%f[%w_]%d%d%u%d%d%f[^%w_]', '%f[%w_]%d%u%d%d%d%f[^%w_]', '%f[%w_]errSecInternalComponent%f[%W]'),
+  find = util.patterns('%f[%w_]%u[%u%d_]+%f[^%w_]', '%f[%w_]%d%d%u%d%d%f[^%w_]', '%f[%w_]%d%u%d%d%d%f[^%w_]', '%f[%w_]err%u%w+%f[^%w_]', '%f[%w_]kIOReturn%u%w+%f[^%w_]',
+    '%f[%w_]%l*%u%w*Err%w*%f[^%w_]', '%f[%w_]%l+Err%f[^%w_]', '%f[%w_]%u%a+Error%.%l%w+%f[^%w_]', '%f[%w_]EXC_[%u_]+ %(SIG%u+[^)]*%)'),
   explain = function(text, ctx)
     if #text < 4 then
       return
     end
-    local found = all_names()[text]
+    local found = all_names()[text] or text:find('.', 1, true) and swift_name(text) or text:find('^EXC_') and exception(text)
     if found and found.title == 'prisma error' and not util.mentions(ctx, prisma_words) then
       return -- cars have codes like that too
+    elseif text == 'KERN_INVALID_ADDRESS' or text == 'EXC_BAD_ACCESS' then
+      local address = ctx.line:match('KERN_INVALID_ADDRESS at 0x(%x+)') or ctx.line:match('EXC_BAD_ACCESS %(code=1, address=0x(%x+)')
+      if address and tonumber(address, 16) < 4096 then
+        return answer('crash report', 'the program used a pointer that is nil or null, so close to zero there is never any memory')
+      end
     end
     return found
   end,
@@ -295,7 +418,7 @@ local function alone(explain)
     name = 'error code',
     rank = 2,
     find = function(line, _, ctx)
-      if ctx.asked and #line > 3 and line:find('^%-?[%d.]+$') then
+      if ctx.asked and (#line > 3 and line:find('^%-?[%d.]+$') or line:find('^%-%d%d$')) then
         return 1, #line
       end
     end,
@@ -303,8 +426,18 @@ local function alone(explain)
   }
 end
 
+-- the small and the round ones mean too many other things
+local function alone_cocoa(text)
+  local n = tonumber(text)
+  return n and (n == 3840 or n > 4096 and n ~= 5120) and cocoa(text) or nil
+end
+
+local function alone_network(text)
+  return text ~= '-1' and network(text) or nil
+end
+
 ---@type whatis.Kind[]
 return {
   { name = 'error code', find = find, explain = explain }, name, alone(sql), alone(mysql), alone(code('sql server error', 'sql_server')), alone(code('websocket close code', 'websocket')), alone(windows),
-  alone(code('network error on macs and iphones', 'nsurl')), alone(code('macos error', 'macos')), alone(code('chrome network error', 'chrome', true)), alone(code('mail server answer', 'mail')),
+  alone(alone_network), alone(macos), alone(kernel), alone(code('chrome network error', 'chrome', true)), alone(code('mail server answer', 'mail')), alone(alone_cocoa),
 }

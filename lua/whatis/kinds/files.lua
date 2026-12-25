@@ -419,5 +419,48 @@ local bytes = {
   end,
 }
 
+-- macs write down where a file came from: 0081;66b2c3d4;Google\x20Chrome;
+local download = {
+  name = 'downloaded file',
+  rank = 0,
+  find = util.patterns('%f[%w]%x%x%x%x;%x%x%x%x%x%x%x%x;[^;]*;[%x-]*'),
+  explain = function(text, ctx)
+    local time, app = text:match('^%x+;(%x+);([^;]*)')
+    app = app:gsub('\\x(%x%x)', function(digits)
+      return string.char(tonumber(digits, 16))
+    end)
+    local t = tonumber(time, 16)
+    local rows = util.moment(t, ctx)
+    if app ~= '' then
+      table.insert(rows, 1, { 'with', app })
+    end
+    return { title = 'downloaded file', short = util.short_time(t, ctx), rows = rows }
+  end,
+}
+
+-- what macs remember about a file, xattr and ls -l@ show it
+local marks = {
+  ['com.apple.quarantine'] = 'the file was downloaded, so macos asks before opening it for the first time',
+  ['com.apple.provenance'] = 'macos remembers which app made the file. it can stay',
+  ['com.apple.macl'] = 'which sandboxed apps may open the file',
+  ['com.apple.FinderInfo'] = "the file's color in finder, and whether its ending is hidden",
+  ['com.apple.ResourceFork'] = 'the second half of files from older macs, today mostly icons',
+  ['com.apple.TextEncoding'] = 'the encoding of the text in it',
+  ['com.apple.lastuseddate#PS'] = 'when the file was last opened',
+  ['com.apple.rootless'] = "macos protects the file, not even root can change it (system integrity protection)",
+  ['com.apple.decmpfs'] = 'the file system keeps the file compressed',
+  ['com.apple.metadata:kMDItemWhereFroms'] = 'the urls the file was downloaded from',
+  ['com.apple.metadata:_kMDItemUserTags'] = "the file's tags in finder",
+}
+local mark = {
+  name = 'file attribute',
+  rank = 0,
+  find = util.patterns('%f[%w]com%.apple%.metadata:_?kMDItem%a+', '%f[%w]com%.apple%.[%w#]+%f[^%w._-]'),
+  explain = function(text)
+    local words = marks[text]
+    return words and { title = 'file attribute on macs', short = words, rows = { { 'means', words } } } or nil
+  end,
+}
+
 ---@type whatis.Kind[]
-return { mode, version, bytes }
+return { mode, version, bytes, download, mark }

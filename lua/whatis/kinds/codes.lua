@@ -124,13 +124,79 @@ local function signal_name(n)
   return linux[1], linux[2], mac and mac ~= linux[1] and mac or nil
 end
 
+-- what a shell prints when a signal ends a program: "zsh: killed", "Bus error: 10" or "Segmentation fault (core dumped)"
+local endings = {
+  ['segmentation fault'] = 'sigsegv', ['bus error'] = 'sigbus', abort = 'sigabrt', aborted = 'sigabrt', ['abort trap'] = 'sigabrt', killed = 'sigkill', terminated = 'sigterm', hangup = 'sighup',
+  ['trace trap'] = 'sigtrap', ['trace/bpt trap'] = 'sigtrap', ['trace/breakpoint trap'] = 'sigtrap', ['floating point exception'] = 'sigfpe',
+  ['illegal instruction'] = 'sigill', ['illegal hardware instruction'] = 'sigill', ['bad system call'] = 'sigsys', ['invalid system call'] = 'sigsys',
+}
+local ending_words = {
+  sigkill = 'the system or somebody ended it at once, often because memory ran out. on macs also because its signature is broken',
+  sigtrap = 'a check in the program failed, like nil behind a ! in swift, or it reached a breakpoint',
+}
+local function ended_by(name)
+  for _, entry in pairs(name and list('signals') or {}) do
+    if entry[1] == name then
+      local means = ending_words[name] or entry[2]
+      return { title = 'signal', short = name .. ', ' .. means, rows = { { 'name', name }, { 'means', means } } }
+    end
+  end
+end
+
 local function signal(text, ctx)
   local name, words, mac = signal_name(tonumber(text))
   if not name or ctx.lower:find('signal 11 software', 1, true) then -- a company
     return
+  elseif ctx.lower:find('termination reason', 1, true) then -- in a crash report from a mac
+    return ended_by(list('mac_signals')[tonumber(text)])
   end
   local rows = { { 'name', name }, { 'means', words }, mac and { 'on macs', mac } or nil }
   return { title = 'signal', short = name .. ', ' .. words, rows = rows }
+end
+
+local function ending(text)
+  local words, number = text:lower():match('^(.-):? ?(%d*)$')
+  local name = endings[(words:gsub(' ?%(core dumped%)$', ''))]
+  if number == '' or list('mac_signals')[tonumber(number)] == name then
+    return ended_by(name)
+  end
+end
+
+-- why macos or ios ended a program, by who did it: "Namespace JETSAM, Code 7" and "Termination Reason: DYLD 1"
+local reasons = {
+  codesigning = {
+    [1] = "the program's signature isn't valid",
+    [2] = "a part of the program doesn't fit its signature, often because the file was replaced while macos still knew the old one",
+    [4] = 'apple only allows other programs to start this one',
+  },
+  jetsam = {
+    [2] = 'the program used more memory than it was allowed to',
+    [4] = 'memory ran out, and this program was chosen to free some',
+    [5] = 'memory ran out, and this program was chosen to free some',
+    [6] = 'memory ran out, and this program was chosen to free some',
+    [7] = 'the program used more memory than one program may use',
+    [8] = 'the disk is almost full',
+    [9] = 'nobody used the program, so it was closed to free memory',
+    [100] = 'the program used too much of the processor',
+  },
+  dyld = {
+    [1] = 'a library is missing',
+    [2] = 'a library is built for another processor',
+    [3] = 'a library is older than the program needs',
+    [4] = "a library doesn't have a function that the program needs, often because the system is too old",
+    [5] = "a library's signature isn't valid",
+    [6] = 'the sandbox keeps the program away from a library',
+    [7] = 'a library is damaged',
+  },
+  tcc = { [0] = 'the app wanted something private, like the camera or the contacts, and its info.plist has no text that says why' },
+}
+local function reason(text, ctx, s)
+  local before = ctx.lower:sub(1, s - 1)
+  local who = before:match('namespace (%a+), code $') or before:match('termination reason: +(%a+) $')
+  if who == 'signal' then
+    return ended_by(list('mac_signals')[tonumber(text)])
+  end
+  return answer('why the system ended it', reasons[who] and reasons[who][tonumber(text)])
 end
 
 local function signals(text)
@@ -332,6 +398,13 @@ return {
     { { 'sig=' }, '%f[%w]sig=()%d%d?()%f[%W]', signal },
     { { 'returncode' }, 'returncode%s*[!=]=%s*%-()%d%d?()%f[^%w.]', signal },
     { { 'wtermsig(' }, 'wtermsig%([^)]*%)%s*[!=]=%s*()%d%d?()%f[^%w.]', signal },
+    { { 'fault: 11', 'trap: ', 'killed: 9', 'error: 10', 'instruction: 4', 'terminated: 15', 'exception: 8', 'hangup: 1', 'call: 12' }, '%f[%a]()%l[%l/ ]-: %d%d?()%f[^%w.]', ending },
+    { { 'zsh: ' }, 'zsh: ()%l[%l ]-()%s%s', ending },
+    { { 'zsh: ' }, 'zsh: ()%l[%l ]*%l()%s*$', ending },
+    { { 'zsh: killed' }, 'zsh: ()killed()%s%f[^%s]', ending },
+    { { 'core dumped' }, '%f[%a]()%l[%l/ ]- %(core dumped%)()', ending },
+    { { 'namespace ' }, 'namespace %a+, code ()%w+()%f[^%w.]', reason },
+    { { 'termination reason' }, 'termination reason: +%a+ ()%w+()%f[^%w.]', reason },
     { { 'sig', 'shdpnd' }, '%f[%w]s[ih][gd][qpbics][ngl][dktgn]:%s*()%x+()%f[%W]', signals },
   }),
   kind('log level', {
@@ -357,4 +430,14 @@ return {
     end },
   }),
   exit,
+  {
+    name = 'signal',
+    rank = 0,
+    find = function(line, _, ctx)
+      if ctx.asked and endings[line:lower()] then
+        return 1, #line
+      end
+    end,
+    explain = ending,
+  },
 }

@@ -41,6 +41,13 @@ final class WhatisTests: XCTestCase {
     XCTAssertNil(reply.lines?[2].note)
   }
 
+  func testCrashReport() async {
+    let reply = await Engine.shared.ask("Hardware Model:      iPhone17,1\nException Type:  EXC_BREAKPOINT (SIGTRAP)\nExit status 137")
+    XCTAssertEqual(reply.lines?[0].note, "iphone 16 pro")
+    XCTAssert(reply.lines?[1].note?.hasPrefix("a check in the program failed") == true, reply.lines?[1].note ?? "nothing")
+    XCTAssert(reply.lines?[2].note?.contains("sigkill") == true)
+  }
+
   /// None of these can break it, like bytes inside of base64 that aren't text.
   func testStrange() async {
     for text in ["//79/A==", "ü", "\u{0}", "\u{200b}", "👩‍💻", String(repeating: "0x", count: 5000), String(repeating: "7\n", count: 3000)] {
@@ -59,7 +66,8 @@ final class WhatisTests: XCTestCase {
     for (name, text) in [
       ("time", "1767225600"), ("cron", "*/15 9-17 * * 1-5"), ("quake", "0x5f3759df"), ("mode", "0640"), ("color", "#fb2c36"), ("mac", "-1009"), ("crash", "0x8badf00d"),
       ("exit", "exit code 137"), ("nothing", "hello there"), ("log", "started at 1767225600\nchmod 0640 secrets.env\nexited with exit code 137\nbye"),
-      ("command", "tar -xzvf backup.tar.gz"), ("number", "137"), ("jwt", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwiZXhwIjoxNzY3MjI1NjAwfQ.c2lnbmF0dXJl"),
+      ("report", "Hardware Model:      iPhone17,1\nException Type:  EXC_BAD_ACCESS (SIGSEGV)\nException Codes: KERN_INVALID_ADDRESS at 0x0000000000000010\nTermination Reason: Namespace CODESIGNING, Code 2 Invalid Page"),
+      ("cocoa", "Error Domain=NSCocoaErrorDomain Code=3840"), ("command", "tar -xzvf backup.tar.gz"), ("number", "137"), ("jwt", "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwiZXhwIjoxNzY3MjI1NjAwfQ.c2lnbmF0dXJl"),
     ] {
       views.append((name, AnyView(SelectionView(text: text, reply: await Engine.shared.ask(text)))))
     }

@@ -146,7 +146,7 @@ end
 
 -- the same for values that only mean something next to the right words. each rule has the words one of which the
 -- line needs, a pattern with () on both sides of the value, and what explains it. all in lowercase
----@param rules { [1]: string[], [2]: string, [3]: fun(text: string, ctx: whatis.Context): whatis.Answer? }[]
+---@param rules { [1]: string[], [2]: string, [3]: fun(text: string, ctx: whatis.Context, s: integer): whatis.Answer? }[]
 function M.after(rules)
   return M.all_at_once(function(ctx)
     local found = {}
@@ -154,7 +154,7 @@ function M.after(rules)
       local init = M.has(ctx, rule[1]) and 1 or nil
       while init do
         local _, last, s, e = ctx.lower:find(rule[2], init)
-        local answer = s and rule[3](ctx.line:sub(s, e - 1), ctx)
+        local answer = s and rule[3](ctx.line:sub(s, e - 1), ctx, s)
         if answer then
           found[#found + 1] = { s = s, e = e - 1, answer = answer }
         end
