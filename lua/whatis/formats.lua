@@ -236,14 +236,14 @@ local function in_file(ctx, words)
   return false
 end
 
--- whether a text that was typed has a % that can't be about a date, like %zu, "%s is %d" and %PATH%
+-- whether a text that was typed has a % that can't be about a date, like %zu, "%s is %d", %PATH% and ${file%.jpg}
 local function only_printf(line)
   local count, dates_only = 0, false
   for letter in line:gmatch('%%[-_0^#:EO]*(%a)') do
     count = count + 1
     dates_only = dates_only or letter:find('[^sdifxXceguaApEGnor]') ~= nil
   end
-  return line:find('^%%[-+ 0#]*%d*%.?%d*[hlqjztL]+[diouxXeEfFgGaAcsn]$') or line:find('%%%u[%u%d_]+%%') or line:find('^%%[%a_][%w_]+%%$') or line:find('^%%[%a_][%w_]+:.+%%$') or line:find('scanf') or count > 1 and not dates_only or count == 1 and #line > 4 and not dates_only
+  return line:find('^%%[-+ 0#]*%d*%.?%d*[hlqjztL]+[diouxXeEfFgGaAcsn]$') or line:find('%%%u[%u%d_]+%%') or line:find('%${[%w_]+%%') or line:find('^%%[%a_][%w_]+%%$') or line:find('^%%[%a_][%w_]+:.+%%$') or line:find('scanf') or count > 1 and not dates_only or count == 1 and #line > 4 and not dates_only
 end
 
 -- all of them in a line

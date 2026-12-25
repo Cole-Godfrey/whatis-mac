@@ -1,5 +1,6 @@
 -- commands and their flags, like tar -xzvf and git commit -am
 local util = require('whatis.util')
+local values = require('whatis.values')
 
 local data ---@type { commands: table<string, whatis.Command>, same: table<string, string>, variables: table<string, string> }
 local function load()
@@ -323,6 +324,8 @@ local function walk(line, words, i, parts)
           end
         end
       end
+      local flag = value and last_name(list, text, value):gsub('=$', '') or list[#list][1]
+      rows[#rows][2] = values.exactly(names[#names], flag, value and text:sub(value) or behind[1] and behind[1].text) or rows[#rows][2]
       vim.list_extend(whole.rows, rows)
       whole.e = e
       if apart then
@@ -615,7 +618,7 @@ local find, explain = util.all_at_once(function(ctx)
     if s and not ctx.line:sub(1, s - 1):find('[^%s$%%>]') then
       s, e = 1, #ctx.line
     end
-    return s and { { s = s, e = e, answer = { title = 'command', rows = rows, rank = known and 1 or 3, loose = true } } } or found
+    return s and { { s = s, e = e, answer = { title = 'command', rows = rows, rank = (known or ctx.asked and ctx.line:find('^%S%S%S+$')) and 1 or 3, loose = true } } } or found
   end
   local line, known = ctx.line, any_known(parts)
   for _, part in ipairs(parts) do

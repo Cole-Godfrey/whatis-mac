@@ -77,7 +77,10 @@ local function named(number)
   return numbers.linux[number], numbers.mac[number]
 end
 
-local function errno(text)
+local function errno(text, ctx)
+  if ctx and ctx.lower:find('^npm err') and not text:find('^%-') then -- what the script ended with
+    return
+  end
   local linux, mac = named(math.abs(tonumber(text) or 0))
   local words = linux and list('errno')[linux][3]
   if not linux and not mac then
@@ -294,7 +297,6 @@ local find, explain = util.after({
   { { 'err_' }, '%f[%w_]err_[%a%d_]+ %(()%-%d+()%)', code('chrome network error', 'chrome', true) },
   { { 'curl' }, 'curl: %(()%d+()%)', code('curl error', 'curl') },
   { { 'curl' }, 'curl error' .. gap .. '()%d+()%f[^%w.]', code('curl error', 'curl') },
-  { { 'curl' }, 'curl.-exit%a* ?%a* ?c?o?d?e?' .. gap .. '()%d+()%f[^%w.]', code('curl error', 'curl') },
   { { 'smtp', 'dsn=', 'postfix', 'sendmail', 'recipient', 'mailer', 'rcpt', 'said:', 'mailbox' }, '%f[%w.]()[245]%.%d%.%d%d?()%f[^%w.]', code('mail server answer', 'mail') },
   { { 'smtp', 'dsn=', 'postfix', 'sendmail', 'recipient', 'mailer', 'rcpt', 'said:', 'mailbox' }, '%f[%w]()[45][235]%d()[%s%-]', code('mail server answer', 'mail') },
   { { 'xid' }, 'xid %([^)]*%): ()%d+()', code('nvidia error', 'xid') },

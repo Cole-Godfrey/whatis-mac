@@ -168,7 +168,7 @@ function M.explain(text, col)
   -- like deadbeef, or de ad be ef
   local gap = ctx.line:match('^%x%x([ :])%x%x')
   local hex = gap and ctx.line:gsub(gap, '') or ctx.line
-  if hex:find('^%x+$') and hex:find('%a') and not hex:find('^%d+[eE]%d+$') and hex:lower() ~= 'ed25519' and #hex > 2 and #hex <= 16 then
+  if #whole == 0 and hex:find('^%x+$') and hex:find('%a') and not hex:find('^%d+[eE]%d+$') and hex:lower() ~= 'ed25519' and #hex > 2 and #hex <= 16 then
     return M.explain('0x' .. hex)
   end
   ctx = context(0, ctx.line)

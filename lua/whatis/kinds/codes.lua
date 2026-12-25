@@ -263,59 +263,6 @@ local function cpu(text)
   }
 end
 
--- only the numbers that are the same on linux and macs
-local stops = {
-  [1] = 'sighup, its terminal went away',
-  [2] = 'sigint, ctrl+c',
-  [3] = 'sigquit',
-  [4] = 'sigill, a bad instruction',
-  [5] = 'sigtrap',
-  [6] = 'sigabrt, it stopped itself',
-  [8] = 'sigfpe, bad math like dividing by zero',
-  [9] = 'sigkill, often because memory ran out',
-  [11] = 'sigsegv, it touched memory it should not',
-  [13] = 'sigpipe, nobody was reading its output',
-  [14] = 'sigalrm',
-  [15] = 'sigterm, it was asked to stop',
-}
-local exits = {
-  [124] = 'the timeout command ran out of time',
-  [126] = "found, but it can't be run",
-  [127] = 'command not found',
-  [255] = 'exit -1, or ssh itself failed',
-}
-
-local exit_words = { 'exit', 'status', 'return', '%f[%w]code', 'errorlevel', '%$%?' }
-local between = { ed = true, s = true, with = true, code = true, status = true, error = true, value = true }
-
--- "exited with code 137" says what it is, the other words only make it likely
-local function says_exit(text, ctx)
-  if not ctx.lower:find('exit', 1, true) then
-    return false
-  end
-  local words = ctx.lower:match('.*exit(.-)%f[%w]' .. text)
-  for word in (words or ''):gmatch('%w+') do
-    if not between[word] then
-      return false
-    end
-  end
-  return words ~= nil
-end
-
-local exit = {
-  name = 'exit code',
-  rank = 2,
-  find = util.patterns('%f[%w]%d%d%d%f[%W]'),
-  explain = function(text, ctx)
-    local n = tonumber(text)
-    local signal = stops[n - 128]
-    local words = exits[n] or (signal and ('stopped by signal %d: %s'):format(n - 128, signal))
-    if words and util.mentions(ctx, exit_words) then
-      return { title = 'exit code', short = words, rows = { { 'means', words } }, rank = says_exit(text, ctx) and 1 or 2 }
-    end
-  end,
-}
-
 ---@type whatis.Kind[]
 return {
   kind('user id', {
@@ -368,7 +315,6 @@ return {
     { { 'signal ', 'signal=', 'signal:' }, '%f[%w_]signal[ :=] ?()%d%d?()%f[^%w.]', signal },
     { { 'kill' }, '%f[%a]p?killa?l?l?%s+%-()%d%d?()%f[^%w.]', signal },
     { { 'sig=' }, '%f[%w]sig=()%d%d?()%f[%W]', signal },
-    { { 'returncode' }, 'returncode%s*[!=]=%s*%-()%d%d?()%f[^%w.]', signal },
     { { 'wtermsig(' }, 'wtermsig%([^)]*%)%s*[!=]=%s*()%d%d?()%f[^%w.]', signal },
     { { 'fault: 11', 'trap: ', 'killed: 9', 'error: 10', 'instruction: 4', 'terminated: 15', 'exception: 8', 'hangup: 1', 'call: 12' }, '%f[%a]()%l[%l/ ]-: %d%d?()%f[^%w.]', ending },
     { { 'zsh: ' }, 'zsh: ()%l[%l ]-()%s%s', ending },
@@ -401,7 +347,6 @@ return {
       return (said or ctx.asked) and resource(text, ctx) or nil
     end },
   }),
-  exit,
   {
     name = 'signal',
     rank = 0,

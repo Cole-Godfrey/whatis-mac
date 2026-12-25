@@ -411,7 +411,8 @@ local copied = {
 }
 local function robocopy(text, ctx, s)
   local n, words = tonumber(text), {}
-  if n > 31 or ctx.lower:find('robocopy', 1, true) > s or not before[ctx.lower:sub(1, s - 1):match('(%a+)[^%w]*$') or ''] then
+  local typed = ctx.typed and ctx.lower:find('^robocopy %d+$')
+  if n > 31 or ctx.lower:find('robocopy', 1, true) > s or not typed and not before[ctx.lower:sub(1, s - 1):match('(%a+)[^%w]*$') or ''] then
     return
   end
   for _, bit in ipairs(copied) do
